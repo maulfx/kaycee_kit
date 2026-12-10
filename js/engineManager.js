@@ -13,6 +13,7 @@
 
   var isChecking = false;
   var isInstalling = false;
+  var hasCheckedOnce = false;
   var lastStatus = null;
 
   var elBadge, elStatusText, elProgressBox, elProgressBar, elBtnCheck, elBtnInstall;
@@ -175,6 +176,10 @@
     syncTabIdleStatus('audio-queue-status', !!r.audio);
     syncTabIdleStatus('bg-source-status', !!r.bg);
     syncTabIdleStatus('cap-source-status', !!r.caption);
+
+    if (window.KayceeAudioSeparator && typeof window.KayceeAudioSeparator.setReady === 'function') {
+      window.KayceeAudioSeparator.setReady(!!r.audio);
+    }
   }
 
   function syncTabIdleStatus(elemId, ok) {
@@ -207,6 +212,7 @@
     }
 
     isChecking = true;
+    hasCheckedOnce = true;
     if (elBadge && !isInstalling) elBadge.textContent = 'Checking';
     if (elBtnCheck) elBtnCheck.disabled = true;
 
@@ -348,6 +354,14 @@
     checkStatus();
   }
 
+  function ensureChecked(callback) {
+    if (hasCheckedOnce || isChecking) {
+      if (typeof callback === 'function') callback(lastStatus);
+      return;
+    }
+    checkStatus(callback);
+  }
+
   function initEngineManager() {
     cacheElements();
     if (elBtnCheck) {
@@ -356,12 +370,12 @@
     if (elBtnInstall) {
       elBtnInstall.addEventListener('click', function () { runSetup(); });
     }
-    checkStatus();
   }
 
   window.KayceeEngineManager = {
     init: initEngineManager,
     checkStatus: checkStatus,
+    ensureChecked: ensureChecked,
     runSetup: runSetup,
     openSetupInSettings: openSetupInSettings,
     getPythonExecutable: getPythonExecutable,

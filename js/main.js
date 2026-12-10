@@ -317,7 +317,13 @@ var mascotState = {
 function openSettings() {
   if (settingsPanel) settingsPanel.classList.add('open');
   updateCacheStats();
-  if (window.KayceeEngineManager) window.KayceeEngineManager.checkStatus();
+  if (window.KayceeEngineManager) {
+    if (typeof window.KayceeEngineManager.ensureChecked === 'function') {
+      window.KayceeEngineManager.ensureChecked();
+    } else {
+      window.KayceeEngineManager.checkStatus();
+    }
+  }
 }
 
 function closeSettings() {
@@ -1589,6 +1595,10 @@ function initNavTabs() {
       }
 
       syncActiveAiTabLayer(true);
+
+      if (targetTabId !== 'tab-tools' && window.KayceeEngineManager && typeof window.KayceeEngineManager.ensureChecked === 'function') {
+        window.KayceeEngineManager.ensureChecked();
+      }
     });
   });
 
@@ -1597,9 +1607,6 @@ function initNavTabs() {
   if (mainShell) {
     mainShell.addEventListener('mouseenter', function () { syncActiveAiTabLayer(false); });
   }
-  setInterval(function () {
-    if (!document.hidden) syncActiveAiTabLayer(false);
-  }, 1500);
 }
 
 function initAiCardMirrors() {

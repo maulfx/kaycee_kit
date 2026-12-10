@@ -582,15 +582,25 @@
                 <option value="zh">Chinese (ZH)</option>
                 <option value="ms">Malay (MS)</option>
               </select>
-              <div class="cap-words-row">
-                <button type="button" class="pill-btn cap-words-btn" data-words="1" title="1 word per caption">1W</button>
-                <button type="button" class="pill-btn cap-words-btn active-clear" data-words="3" title="2-3 words per line (CapCut default)">2–3W</button>
-                <button type="button" class="pill-btn cap-words-btn" data-words="5" title="4-5 words per line">4–5W</button>
+              <div class="cap-words-custom" title="Jumlah maksimal kata per caption (custom 1–30 kata)">
+                <span class="cap-words-lbl">Words / Cap</span>
+                <div class="cap-stepper">
+                  <button type="button" id="btn-cap-words-dec" class="cap-step-btn" title="Kurangi kata">−</button>
+                  <input type="number" id="cap-words-input" class="cap-words-input" value="3" min="1" max="30" step="1" />
+                  <button type="button" id="btn-cap-words-inc" class="cap-step-btn" title="Tambah kata">+</button>
+                </div>
               </div>
               <label class="toggle-switch-row">
                 <span class="toggle-text">ALL CAPS</span>
                 <span class="switch-wrap">
                   <input type="checkbox" id="chk-cap-uppercase" class="sr-only-check" checked />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <label class="toggle-switch-row" title="Animasi opacity muncul per kata (OFF = tanpa animasi opacity)">
+                <span class="toggle-text">Opacity Anim</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-cap-opacity-anim" class="sr-only-check" checked />
                   <span class="toggle-slider"></span>
                 </span>
               </label>

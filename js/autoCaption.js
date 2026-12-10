@@ -23,7 +23,7 @@
   // DOM references
   var elStatusBox, elStatusText, elStatusPercent, elProgressBar;
   var elBtnGenerate, elBtnGenerateText, elBtnApply;
-  var elLangSelect, elChkUppercase, elFontSize, elPosY;
+  var elLangSelect, elWordsInput, elBtnWordsDec, elBtnWordsInc, elChkUppercase, elChkOpacityAnim, elFontSize, elPosY;
   var elTranscriptList;
 
   function initAutoCaption() {
@@ -35,7 +35,11 @@
     elBtnGenerateText = document.getElementById('btn-cap-generate-text');
     elBtnApply        = document.getElementById('btn-cap-apply');
     elLangSelect      = document.getElementById('cap-lang');
+    elWordsInput      = document.getElementById('cap-words-input');
+    elBtnWordsDec     = document.getElementById('btn-cap-words-dec');
+    elBtnWordsInc     = document.getElementById('btn-cap-words-inc');
     elChkUppercase    = document.getElementById('chk-cap-uppercase');
+    elChkOpacityAnim  = document.getElementById('chk-cap-opacity-anim');
     elFontSize        = document.getElementById('cap-font-size');
     elPosY            = document.getElementById('cap-pos-y');
     elTranscriptList  = document.getElementById('cap-transcript-list');
@@ -51,19 +55,52 @@
       });
     });
 
-    // Words per line buttons
-    var wordBtns = document.querySelectorAll('#tab-caption .cap-words-btn');
-    wordBtns.forEach(function (b) {
-      b.addEventListener('click', function () {
-        if (isProcessing) return;
-        selectedWordsPerLine = parseInt(this.getAttribute('data-words'), 10) || 3;
-        wordBtns.forEach(function (x) { x.classList.remove('active-clear'); });
-        this.classList.add('active-clear');
-        if (lastRawWords.length > 0) {
-          rebuildCuesFromRaw();
+    // Custom words-per-caption input & stepper (1–30 words, persisted across AE restarts)
+    function applyWordsPerLine(val, syncInput) {
+      var parsed = parseInt(val, 10);
+      if (isNaN(parsed)) return;
+      var clamped = Math.max(1, Math.min(30, parsed));
+      selectedWordsPerLine = clamped;
+      if (syncInput && elWordsInput) elWordsInput.value = String(clamped);
+      try { localStorage.setItem('kaycee_cap_words_per_line', String(clamped)); } catch (e) {}
+      if (lastRawWords.length > 0) {
+        rebuildCuesFromRaw();
+      }
+    }
+
+    if (elWordsInput) {
+      try {
+        var savedWords = parseInt(localStorage.getItem('kaycee_cap_words_per_line'), 10);
+        if (!isNaN(savedWords) && savedWords >= 1 && savedWords <= 30) {
+          selectedWordsPerLine = savedWords;
         }
+      } catch (e) {}
+      elWordsInput.value = String(selectedWordsPerLine);
+
+      elWordsInput.addEventListener('input', function () {
+        if (isProcessing) return;
+        applyWordsPerLine(this.value, false);
       });
-    });
+      elWordsInput.addEventListener('change', function () {
+        if (isProcessing) return;
+        var parsed = parseInt(this.value, 10);
+        applyWordsPerLine(isNaN(parsed) ? selectedWordsPerLine : parsed, true);
+      });
+    }
+
+    if (elBtnWordsDec) {
+      elBtnWordsDec.addEventListener('click', function () {
+        if (isProcessing) return;
+        applyWordsPerLine(selectedWordsPerLine - 1, true);
+      });
+    }
+
+    if (elBtnWordsInc) {
+      elBtnWordsInc.addEventListener('click', function () {
+        if (isProcessing) return;
+        applyWordsPerLine(selectedWordsPerLine + 1, true);
+      });
+    }
 
     // Uppercase toggle re-renders preview immediately
     if (elChkUppercase) {
@@ -71,6 +108,20 @@
         if (lastRawWords.length > 0) {
           rebuildCuesFromRaw();
         }
+      });
+    }
+
+    // Opacity animation toggle (persisted across AE restarts)
+    if (elChkOpacityAnim) {
+      try {
+        var savedOpAnim = localStorage.getItem('kaycee_cap_opacity_anim');
+        if (savedOpAnim === '0') elChkOpacityAnim.checked = false;
+        else if (savedOpAnim === '1') elChkOpacityAnim.checked = true;
+      } catch (e) {}
+      elChkOpacityAnim.addEventListener('change', function () {
+        try {
+          localStorage.setItem('kaycee_cap_opacity_anim', this.checked ? '1' : '0');
+        } catch (e) {}
       });
     }
 
@@ -250,8 +301,9 @@
         var gap = w.start - prev.end;
         var prevEndsSentence = /[.!?。！？,;:]$/.test(prev.word);
         var curLen = cur.reduce(function (acc, item) { return acc + item.word.length + 1; }, 0);
+        var maxChars = Math.max(26, limit * 12);
 
-        if (cur.length >= limit || gap > 0.52 || (prevEndsSentence && cur.length >= Math.min(2, limit)) || (limit > 1 && curLen + w.word.length > 26)) {
+        if (cur.length >= limit || gap > 0.52 || (prevEndsSentence && cur.length >= Math.min(2, limit)) || (limit > 1 && curLen + w.word.length > maxChars)) {
           flush();
         }
       }
@@ -515,6 +567,7 @@
       sourceName: lastLayerInfo ? (lastLayerInfo.name || 'Audio') : 'Audio',
       fontSize: fontSize,
       posY: posY,
+      animateOpacity: elChkOpacityAnim ? !!elChkOpacityAnim.checked : true,
       replaceExisting: !!replaceExisting,
       cues: activeCues
     };

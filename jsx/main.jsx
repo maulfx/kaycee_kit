@@ -1614,11 +1614,12 @@ function kaycee_generateCaptions(payloadFilePath) {
         if (!comp) comp = kaycee_getComp();
         if (!comp) return _err("No active composition in After Effects.");
 
-        var baseIn    = Number(data.baseInPoint) || 0;
-        var fontSize  = Math.max(16, Math.min(300, Number(data.fontSize) || 72));
-        var posY      = Math.max(5, Math.min(95, Number(data.posY) || 78));
-        var cues      = data.cues;
-        var tagPrefix = "[KayceeCaption]";
+        var baseIn         = Number(data.baseInPoint) || 0;
+        var fontSize       = Math.max(16, Math.min(300, Number(data.fontSize) || 72));
+        var posY           = Math.max(5, Math.min(95, Number(data.posY) || 78));
+        var animateOpacity = (data.animateOpacity !== undefined) ? !!data.animateOpacity : true;
+        var cues           = data.cues;
+        var tagPrefix      = "[KayceeCaption]";
 
         app.beginUndoGroup("Kaycee Auto Captions");
 
@@ -1671,9 +1672,9 @@ function kaycee_generateCaptions(payloadFilePath) {
             try { txtLayer.transform.anchorPoint.expression = centerAnchorExpr; } catch (e) {}
             txtLayer.transform.position.setValue([comp.width / 2, comp.height * (posY / 100)]);
 
-            // Per-word opacity reveal animation (plain text, words fade in one by one on timestamp)
+            // Optional per-word opacity reveal animation (plain text, words fade in one by one on timestamp)
             var words = cue.words || [];
-            if (words.length > 0) {
+            if (animateOpacity && words.length > 0) {
                 try {
                     var anims = txtLayer.property("ADBE Text Properties").property("ADBE Text Animators");
                     var anim  = anims.addProperty("ADBE Text Animator");

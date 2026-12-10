@@ -196,8 +196,8 @@ html, body {
   border-radius: 999px;
   background: rgba(41, 65, 115, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.50);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(var(--card-blur));
+  -webkit-backdrop-filter: blur(var(--card-blur));
   flex-shrink: 0;
 }
 
@@ -368,9 +368,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition);
-  backdrop-filter: blur(var(--btn-blur));
-  -webkit-backdrop-filter: blur(var(--btn-blur));
+  transition: background var(--transition), border-color var(--transition), color var(--transition), transform var(--transition);
   white-space: nowrap;
   padding: 0 8px;
   height: 24px;
@@ -502,16 +500,80 @@ input:checked + .stem-pill-face {
   color: #ffffff;
 }
 
-.cap-words-row {
+.cap-words-custom {
   display: flex;
-  gap: 3px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 24px;
+  padding: 0 5px 0 8px;
+  border-radius: 8px;
+  background: var(--pill-dark-bg);
+  border: 0.8px solid rgba(255, 255, 255, 0.40);
 }
 
-.cap-words-row .pill-btn {
-  flex: 1;
-  height: 20px;
-  padding: 0 4px;
-  font-size: 8px;
+.cap-words-lbl {
+  font-size: 8.5px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.cap-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.cap-step-btn {
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.cap-step-btn:hover {
+  background: var(--pill-white-bg);
+  color: var(--accent);
+}
+
+.cap-words-input {
+  width: 28px;
+  height: 17px;
+  padding: 0 2px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 8.5px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.cap-words-input::-webkit-inner-spin-button,
+.cap-words-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cap-words-input:focus {
+  background: var(--pill-white-bg);
+  color: var(--accent);
 }
 
 .cap-mini-apply {
@@ -1166,8 +1228,8 @@ input:checked + .toggle-slider::after {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.25);
   border: 1.2px solid rgba(255, 255, 255, 0.60);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(var(--card-blur));
+  -webkit-backdrop-filter: blur(var(--card-blur));
   box-shadow: 0 6px 16px rgba(18, 32, 64, 0.20);
   flex-shrink: 0;
   z-index: 5;
@@ -1206,15 +1268,19 @@ input:checked + .toggle-slider::after {
 #settings-panel {
   z-index: 100;
   background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  visibility: hidden;
   transform: translateY(16px) scale(0.98);
   opacity: 0;
   pointer-events: none;
-  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, visibility 0.2s ease;
 }
 
 #settings-panel.open {
+  visibility: visible;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   transform: translateY(0) scale(1);
   opacity: 1;
   pointer-events: auto;
@@ -1573,16 +1639,25 @@ input:checked + .toggle-slider::after {
   justify-content: flex-start;
   padding: 18px 18px 18px 24px;
   background: rgba(26, 46, 89, 0.30);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.18s ease;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
 }
 
 .modal-overlay.open {
+  visibility: visible;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   opacity: 1;
   pointer-events: auto;
+}
+
+.modal-overlay:not(.open) .modal-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .modal-card {
@@ -1591,8 +1666,8 @@ input:checked + .toggle-slider::after {
   border: 1.2px solid #ffffff;
   border-radius: 18px;
   box-shadow: 0 12px 28px rgba(18, 32, 64, 0.30);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1710,10 +1785,8 @@ input:checked + .toggle-slider::after {
   object-position: bottom center;
   display: block;
   pointer-events: none;
-  /* Dominant-color crisp pop shadow + soft depth tint */
-  filter:
-    drop-shadow(-5px 2px 1.5px var(--mascot-shadow-color))
-    drop-shadow(-6px 6px 12px rgba(56, 41, 53, 0.16));
+  /* Single-pass dominant-color pop shadow (lighter in CEF software compositing) */
+  filter: drop-shadow(-5px 3px 3px var(--mascot-shadow-color));
 }
 
 /* Wrap mode variants */
@@ -1842,7 +1915,11 @@ body.no-bg-blur #bg-overlay {
 }
 
 body.no-card-blur .glass-card,
-body.no-card-blur .btn {
+body.no-card-blur .nav-bar,
+body.no-card-blur .floating-glass-dock,
+body.no-card-blur #settings-panel.open,
+body.no-card-blur .modal-overlay.open,
+body.no-card-blur .modal-card {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }

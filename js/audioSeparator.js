@@ -60,9 +60,6 @@
         startAudioSeparation();
       });
     }
-
-    // Silently check AI engine status in background
-    checkEngineStatus();
   }
 
   function getCustomEnv() {
@@ -659,7 +656,10 @@
   window.KayceeAudioSeparator = {
     init: initAudioSeparator,
     detect: detectActiveLayer,
-    checkEngine: checkEngineStatus
+    checkEngine: checkEngineStatus,
+    setReady: function (ok) {
+      setEngineStatus(!!ok, ok ? 'AI Engine: Ready (MDX & RoFormer active)' : 'AI Engine not installed. Click button to install.');
+    }
   };
 
 })(window);
