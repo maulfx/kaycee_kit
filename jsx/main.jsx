@@ -1650,11 +1650,10 @@ function kaycee_generateCaptions(payloadFilePath) {
             var absStart = baseIn + (Number(cue.start) || 0);
             var absEnd   = Math.max(absStart + 0.08, baseIn + (Number(cue.end) || 0.2));
 
-            // addText() inherits After Effects' active / last-chosen font & Character panel styling
+            // addText() inherits After Effects' active font, Character panel styling, & Preferences -> Labels (Text) color
             var txtLayer = comp.layers.addText(cText);
             txtLayer.name = "CAP " + (i + 1) + " · " + cText.substring(0, 22);
             txtLayer.comment = tagPrefix;
-            txtLayer.label = 11;
 
             // Keep AE's active font & fill/stroke style untouched; only apply size & center alignment
             var textProp = txtLayer.property("ADBE Text Properties").property("ADBE Text Document");
