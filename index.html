@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css" />
 </head>
+
 <body class="mascot-tight-active">
 
   <!-- Background Layer (Default Anime Sky or User Media) -->
@@ -28,7 +30,8 @@
       <!-- Top Navigation Pill Bar -->
       <div id="nav-bar" class="nav-bar">
         <button id="nav-btn-tools" class="nav-btn active" data-tab="tab-tools" title="Main Composition & Layer Tools">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7"></rect>
             <rect x="14" y="3" width="7" height="7"></rect>
             <rect x="14" y="14" width="7" height="7"></rect>
@@ -37,7 +40,8 @@
           <span>Tools</span>
         </button>
         <button id="nav-btn-audio" class="nav-btn" data-tab="tab-audio" title="AI Audio Separation (Vocals & Music)">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 18V5l12-2v13"></path>
             <circle cx="6" cy="18" r="3"></circle>
             <circle cx="18" cy="16" r="3"></circle>
@@ -45,7 +49,8 @@
           <span>Audio AI</span>
         </button>
         <button id="nav-btn-bg" class="nav-btn" data-tab="tab-bg" title="AI Image Background Remover (Cutout)">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
             <circle cx="6" cy="6" r="3"></circle>
             <circle cx="6" cy="18" r="3"></circle>
             <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
@@ -54,8 +59,10 @@
           </svg>
           <span>Bg Remover</span>
         </button>
-        <button id="nav-btn-caption" class="nav-btn" data-tab="tab-caption" title="CapCut-Style AI Auto Caption (Word-Level Highlight)">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="nav-btn-caption" class="nav-btn" data-tab="tab-caption"
+          title="CapCut-Style AI Auto Caption (Word-Level Highlight)">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="4" width="20" height="16" rx="3"></rect>
             <line x1="6" y1="11" x2="12" y2="11"></line>
             <line x1="6" y1="15" x2="18" y2="15"></line>
@@ -78,13 +85,16 @@
             <div id="section-comp" class="glass-card card-l1">
               <div class="card-label">Composition</div>
               <div class="comp-trio-row">
-                <button id="btn-precomp" class="pill-btn" title="Pre-Comp individually | Shift: into one | Ctrl/Right-click: custom name">Pre-Comp</button>
-                <button id="btn-decomp" class="pill-btn" title="Decompose / Un-Precomp selected Pre-Comp | Shift: keep original pre-comp">Decomp</button>
+                <button id="btn-precomp" class="pill-btn"
+                  title="Pre-Comp individually | Shift: into one | Ctrl/Right-click: custom name">Pre-Comp</button>
+                <button id="btn-decomp" class="pill-btn"
+                  title="Decompose / Un-Precomp selected Pre-Comp | Shift: keep original pre-comp">Decomp</button>
                 <button id="btn-invert" class="pill-btn" title="Flip Horizontal | Shift: Flip Vertical">Invert</button>
               </div>
               <div class="comp-duo-row">
                 <button id="btn-mt" class="pill-btn" title="Twixtor Pro | Shift: Motion Tile">M / T</button>
-                <button id="btn-trim-remap" class="pill-btn" title="Trim selected layer's out-point to its last Time Remap keyframe">Trim Remap</button>
+                <button id="btn-trim-remap" class="pill-btn"
+                  title="Trim selected layer's out-point to its last Time Remap keyframe">Trim Remap</button>
               </div>
             </div>
 
@@ -104,7 +114,8 @@
                   <span class="inline-add-title">Add FPS</span>
                   <button id="btn-get-current-fps" class="inline-action-btn" title="Read active comp FPS from AE">
                     <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
+                      <circle cx="12" cy="12" r="10" />
+                      <circle cx="12" cy="12" r="3" />
                     </svg>
                     <span>Active</span>
                   </button>
@@ -142,7 +153,8 @@
                   <span class="inline-add-title">Add Size</span>
                   <button id="btn-get-current-comp" class="inline-action-btn" title="Read active comp size from AE">
                     <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
+                      <circle cx="12" cy="12" r="10" />
+                      <circle cx="12" cy="12" r="3" />
                     </svg>
                     <span>Active</span>
                   </button>
@@ -173,10 +185,13 @@
             <div id="section-layers" class="glass-card card-l4">
               <div class="card-label">Layers</div>
               <div class="layer-action-stack">
-                <button id="btn-null" class="pill-btn compact" title="Add Null + parent selected | Shift: Adjustment Layer">NULL / ADJ</button>
+                <button id="btn-null" class="pill-btn compact"
+                  title="Add Null + parent selected | Shift: Adjustment Layer">NULL / ADJ</button>
                 <button id="btn-sld" class="pill-btn compact" title="Add Solid | Shift: Add Camera">SLD / CMRA</button>
-                <button id="btn-opacity" class="pill-btn compact" title="Apply opacity to selected layers">Apply Opacity</button>
-                <button id="btn-fit" class="pill-btn compact" title="Fill comp horizontally (keep ratio) | Shift: Fill vertically">Fit to Comp</button>
+                <button id="btn-opacity" class="pill-btn compact" title="Apply opacity to selected layers">Apply
+                  Opacity</button>
+                <button id="btn-fit" class="pill-btn compact"
+                  title="Fill comp horizontally (keep ratio) | Shift: Fill vertically">Fit to Comp</button>
               </div>
             </div>
 
@@ -211,7 +226,8 @@
               <div class="card-header-bar">
                 <span class="card-label">Layer Opacity</span>
                 <div class="opacity-pill-input-wrap">
-                  <input id="opacity-input" type="number" value="100" min="0" max="100" title="Opacity percentage (scroll or type)" />
+                  <input id="opacity-input" type="number" value="100" min="0" max="100"
+                    title="Opacity percentage (scroll or type)" />
                   <span>%</span>
                 </div>
               </div>
@@ -246,7 +262,8 @@
             <!-- R4: MASCOT WRAP -->
             <div class="glass-card card-r4">
               <div class="card-label">Mascot Wrap</div>
-              <button type="button" id="btn-quick-wrap-badge" class="pill-btn active-clear slim" title="Open Preferences to customize mascot">
+              <button type="button" id="btn-quick-wrap-badge" class="pill-btn active-clear slim"
+                title="Open Preferences to customize mascot">
                 <span id="quick-wrap-label">Tight · Top ✓</span>
               </button>
               <span id="quick-mascot-name" class="mini-caption">Columbina · Active</span>
@@ -336,7 +353,8 @@
             <div class="glass-card card-r1">
               <div class="player-top-row">
                 <div class="art-tile">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9 18V5l12-2v13"></path>
                     <circle cx="6" cy="18" r="3"></circle>
                     <circle cx="18" cy="16" r="3"></circle>
@@ -354,7 +372,8 @@
                 </div>
               </div>
               <button id="btn-audio-separate" class="btn-audio-primary" title="Separate Audio and Import to Timeline">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="6" cy="6" r="3"></circle>
                   <circle cx="6" cy="18" r="3"></circle>
                   <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
@@ -412,13 +431,15 @@
             <div class="glass-card card-l1 compact-model-card">
               <div class="card-label">AI Cutout Model</div>
               <div class="model-select-grid">
-                <div class="model-card active" id="bg-model-card-isnet" data-model="isnet" title="Spesialis rambut halus, bulu, kaca transparan &amp; detail tipis">
+                <div class="model-card active" id="bg-model-card-isnet" data-model="isnet"
+                  title="Spesialis rambut halus, bulu, kaca transparan &amp; detail tipis">
                   <div class="model-top">
                     <span class="model-ico">⚡</span>
                     <span class="model-title">Fast Quality</span>
                   </div>
                 </div>
-                <div class="model-card" id="bg-model-card-birefnet" data-model="birefnet" title="Kualitas flagship terbaik untuk objek, produk &amp; studio compositing">
+                <div class="model-card" id="bg-model-card-birefnet" data-model="birefnet"
+                  title="Kualitas flagship terbaik untuk objek, produk &amp; studio compositing">
                   <div class="model-top">
                     <span class="model-ico">👑</span>
                     <span class="model-title">Studio Quality</span>
@@ -479,7 +500,8 @@
             <div class="glass-card card-r1">
               <div class="player-top-row">
                 <div class="art-tile">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                     <circle cx="8.5" cy="8.5" r="1.5"></circle>
                     <polyline points="21 15 16 10 5 21"></polyline>
@@ -496,8 +518,10 @@
                   <div id="bg-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
                 </div>
               </div>
-              <button id="btn-bg-remove" class="btn-audio-primary" title="Remove Background and Import Cutout to Timeline">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <button id="btn-bg-remove" class="btn-audio-primary"
+                title="Remove Background and Import Cutout to Timeline">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="6" cy="6" r="3"></circle>
                   <circle cx="6" cy="18" r="3"></circle>
                   <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
@@ -555,13 +579,15 @@
             <div class="glass-card card-l1 compact-model-card">
               <div class="card-label">AI Caption Quality</div>
               <div class="model-select-grid">
-                <div class="model-card active" id="cap-model-card-fast" data-model="fast" title="Cepat dan ringan untuk caption harian">
+                <div class="model-card active" id="cap-model-card-fast" data-model="fast"
+                  title="Cepat dan ringan untuk caption harian">
                   <div class="model-top">
                     <span class="model-ico">⚡</span>
                     <span class="model-title">Fast Quality</span>
                   </div>
                 </div>
-                <div class="model-card" id="cap-model-card-ultra" data-model="ultra" title="Akurasi tertinggi untuk ucapan cepat &amp; multibahasa">
+                <div class="model-card" id="cap-model-card-ultra" data-model="ultra"
+                  title="Akurasi tertinggi untuk ucapan cepat &amp; multibahasa">
                   <div class="model-top">
                     <span class="model-ico">👑</span>
                     <span class="model-title">Studio Quality</span>
@@ -582,18 +608,28 @@
                 <option value="zh">Chinese (ZH)</option>
                 <option value="ms">Malay (MS)</option>
               </select>
-              <div class="cap-words-custom" title="Jumlah maksimal kata per caption (custom 1–30 kata)">
+              <div class="cap-words-custom"
+                title="Target kata per caption (1–30, dinamis mengikuti frasa &amp; ritme lirik agar tidak monoton; 1 = tepat 1 kata)">
                 <span class="cap-words-lbl">Words / Cap</span>
                 <div class="cap-stepper">
                   <button type="button" id="btn-cap-words-dec" class="cap-step-btn" title="Kurangi kata">−</button>
-                  <input type="number" id="cap-words-input" class="cap-words-input" value="3" min="1" max="30" step="1" />
+                  <input type="number" id="cap-words-input" class="cap-words-input" value="3" min="1" max="30"
+                    step="1" />
                   <button type="button" id="btn-cap-words-inc" class="cap-step-btn" title="Tambah kata">+</button>
                 </div>
               </div>
               <label class="toggle-switch-row">
                 <span class="toggle-text">ALL CAPS</span>
                 <span class="switch-wrap">
-                  <input type="checkbox" id="chk-cap-uppercase" class="sr-only-check" checked />
+                  <input type="checkbox" id="chk-cap-uppercase" class="sr-only-check" />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <label class="toggle-switch-row"
+                title="Muncul bertahap per kata selalu rata tengah (OFF = kalimat utuh langsung tampil)">
+                <span class="toggle-text">Word Reveal</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-cap-word-reveal" class="sr-only-check" checked />
                   <span class="toggle-slider"></span>
                 </span>
               </label>
@@ -632,7 +668,8 @@
             <div class="glass-card card-r1">
               <div class="player-top-row">
                 <div class="art-tile">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
                     <rect x="2" y="4" width="20" height="16" rx="3"></rect>
                     <line x1="6" y1="11" x2="12" y2="11"></line>
                     <line x1="6" y1="15" x2="18" y2="15"></line>
@@ -649,8 +686,10 @@
                   <div id="cap-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
                 </div>
               </div>
-              <button id="btn-cap-generate" class="btn-audio-primary" title="Transcribe selected audio/video layer and create word-animated captions on timeline">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <button id="btn-cap-generate" class="btn-audio-primary"
+                title="Transcribe selected audio/video layer and create word-animated captions on timeline">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                 </svg>
                 <span id="btn-cap-generate-text">Generate &amp; Apply Captions</span>
@@ -661,7 +700,8 @@
             <div class="glass-card card-r2">
               <div class="card-header-bar">
                 <span class="card-label">Transcript</span>
-                <button id="btn-cap-apply" type="button" class="cap-mini-apply" disabled title="Re-apply edited captions to timeline (replaces previous captions)">Apply Edited</button>
+                <button id="btn-cap-apply" type="button" class="cap-mini-apply" disabled
+                  title="Re-apply edited captions to timeline (replaces previous captions)">Apply Edited</button>
               </div>
               <div id="cap-transcript-list" class="cap-transcript-list">
                 <div class="cap-transcript-empty">Run Generate to preview &amp; edit words</div>
@@ -709,20 +749,25 @@
     <!-- FLOATING BOTTOM DOCK (3 icons — no Edit Precomp pencil) -->
     <div id="footer" class="floating-glass-dock">
       <button id="btn-trash" class="dock-tile danger" title="Delete selected layers">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
           <polyline points="3 6 5 6 21 6"></polyline>
           <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
         </svg>
       </button>
       <button id="btn-shield" class="dock-tile lock" title="Toggle lock">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
         </svg>
       </button>
       <button id="btn-gear" class="dock-tile active-clear" title="Preferences">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+          stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+          </path>
         </svg>
       </button>
     </div>
@@ -735,9 +780,12 @@
     <div class="settings-header shell-header">
       <div class="settings-header-left">
         <div class="settings-header-icon">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+            </path>
           </svg>
         </div>
         <div class="settings-title-group">
@@ -763,8 +811,10 @@
                 <span id="bg-file-name" title="Background file">Anime_Sky.png</span>
               </div>
               <div class="bg-file-actions">
-                <button id="btn-pick-file" class="pill-btn active-clear mini-btn" title="Choose wallpaper image or video">Change</button>
-                <button id="btn-clear-bg" class="pill-btn mini-btn" title="Clear custom wallpaper to sky glass default">Clear</button>
+                <button id="btn-pick-file" class="pill-btn active-clear mini-btn"
+                  title="Choose wallpaper image or video">Change</button>
+                <button id="btn-clear-bg" class="pill-btn mini-btn"
+                  title="Clear custom wallpaper to sky glass default">Clear</button>
               </div>
             </div>
             <input type="file" id="bg-file-input" accept="image/*,video/*" />
@@ -778,8 +828,10 @@
               <span id="char-file-name" class="char-file-label" title="Character PNG">Columbina.png</span>
             </div>
             <div class="char-actions-row">
-              <button id="btn-pick-char" class="pill-btn active-clear mini-btn flex-1" title="Upload transparent PNG character cutout">Upload PNG</button>
-              <button id="btn-clear-char" class="pill-btn mini-btn" title="Turn mascot character off or clear custom PNG">Off</button>
+              <button id="btn-pick-char" class="pill-btn active-clear mini-btn flex-1"
+                title="Upload transparent PNG character cutout">Upload PNG</button>
+              <button id="btn-clear-char" class="pill-btn mini-btn"
+                title="Turn mascot character off or clear custom PNG">Off</button>
             </div>
             <input type="file" id="char-file-input" accept="image/png,image/webp,image/*" />
           </div>
@@ -809,8 +861,10 @@
               <span id="cache-compact-summary" class="mini-caption mono">0 KB · 0 KB</span>
             </div>
             <div class="cache-actions-stack">
-              <button id="btn-clear-temp-cache" class="pill-btn compact" title="Delete all temporary stem files and cutout PNGs">Clear Cache</button>
-              <button id="btn-open-temp-folder" class="pill-btn compact" title="Open temporary folder in File Explorer">Open Folder</button>
+              <button id="btn-clear-temp-cache" class="pill-btn compact"
+                title="Delete all temporary stem files and cutout PNGs">Clear Cache</button>
+              <button id="btn-open-temp-folder" class="pill-btn compact"
+                title="Open temporary folder in File Explorer">Open Folder</button>
             </div>
           </div>
 
@@ -820,13 +874,16 @@
               <span class="card-label">AI Engine Setup</span>
               <span id="eng-setup-badge" class="clear-badge">Check</span>
             </div>
-            <div id="eng-setup-status-text" class="mini-caption engine-status-line">Checking Python, GPU &amp; models...</div>
+            <div id="eng-setup-status-text" class="mini-caption engine-status-line">Checking Python, GPU &amp; models...
+            </div>
             <div id="eng-setup-progress-box" class="engine-progress-wrap">
               <div id="eng-setup-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
             </div>
             <div class="engine-setup-actions">
-              <button type="button" id="btn-engine-check" class="pill-btn mini-btn" title="Check Python, GPU/CPU, FFmpeg &amp; cached AI models">Check</button>
-              <button type="button" id="btn-engine-install" class="pill-btn active-clear mini-btn flex-1" title="Install/Repair Python, CUDA/CPU packages, FFmpeg &amp; default models">Setup AI Engine</button>
+              <button type="button" id="btn-engine-check" class="pill-btn mini-btn"
+                title="Check Python, GPU/CPU, FFmpeg &amp; cached AI models">Check</button>
+              <button type="button" id="btn-engine-install" class="pill-btn active-clear mini-btn flex-1"
+                title="Install/Repair Python, CUDA/CPU packages, FFmpeg &amp; default models">Setup AI Engine</button>
             </div>
           </div>
 
@@ -921,7 +978,8 @@
           <!-- R4: DEFAULTS -->
           <div class="glass-card card-r4 prefs-card">
             <div class="card-label">Defaults</div>
-            <button id="btn-settings-reset-all" class="pill-btn full" title="Reset all settings to default">Reset All</button>
+            <button id="btn-settings-reset-all" class="pill-btn full" title="Reset all settings to default">Reset
+              All</button>
           </div>
 
         </div><!-- /.tight-col-right -->
@@ -932,7 +990,7 @@
     <div class="settings-footer">
       <button id="btn-settings-apply" class="btn-primary-apply pill-btn active-clear">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
-          <polyline points="20 6 9 17 4 12"/>
+          <polyline points="20 6 9 17 4 12" />
         </svg>
         <span>Save &amp; Apply</span>
       </button>
@@ -949,12 +1007,14 @@
       </div>
       <div class="modal-body">
         <div class="modal-input-wrap">
-          <input type="text" id="modal-precomp-input" placeholder="name.." maxlength="28" autocomplete="off" spellcheck="false" />
+          <input type="text" id="modal-precomp-input" placeholder="name.." maxlength="28" autocomplete="off"
+            spellcheck="false" />
         </div>
       </div>
       <div class="modal-footer">
         <button id="btn-precomp-modal-reset" class="pill-btn" title="Reset to default (1, 2, 3...)">Reset</button>
-        <button id="btn-precomp-modal-apply" class="pill-btn active-clear flex-1" title="Apply & Pre-Comp">Precomp</button>
+        <button id="btn-precomp-modal-apply" class="pill-btn active-clear flex-1"
+          title="Apply & Pre-Comp">Precomp</button>
       </div>
     </div>
   </div>
@@ -971,4 +1031,5 @@
   <script src="js/autoCaption.js"></script>
   <script src="js/main.js"></script>
 </body>
+
 </html>

@@ -429,7 +429,7 @@ def main():
         all_words = []
         all_segments = []
 
-        for seg in raw_segments:
+        for seg_idx, seg in enumerate(raw_segments):
             seg_start = max(0.0, round(float(seg.start), 3))
             seg_end = max(seg_start + 0.04, round(float(seg.end), 3))
             seg_text = (seg.text or "").strip()
@@ -443,7 +443,7 @@ def main():
                         continue
                     ws = max(0.0, round(float(getattr(w, "start", seg_start)), 3))
                     we = max(ws + 0.03, round(float(getattr(w, "end", seg_end)), 3))
-                    entry = {"word": token, "start": ws, "end": we}
+                    entry = {"word": token, "start": ws, "end": we, "seg": seg_idx}
                     seg_words.append(entry)
                     all_words.append(entry)
             elif seg_text:
@@ -454,7 +454,7 @@ def main():
                     for idx, tok in enumerate(tokens):
                         ws = round(seg_start + idx * step, 3)
                         we = round(min(seg_end, ws + step), 3)
-                        entry = {"word": tok, "start": ws, "end": max(ws + 0.03, we)}
+                        entry = {"word": tok, "start": ws, "end": max(ws + 0.03, we), "seg": seg_idx}
                         seg_words.append(entry)
                         all_words.append(entry)
 

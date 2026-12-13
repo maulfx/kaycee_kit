@@ -14,6 +14,7 @@
   var path = nodeRequire ? nodeRequire('path') : null;
   var os = nodeRequire ? nodeRequire('os') : null;
 
+  var BG_PREFS_KEY = 'kaycee_bg_prefs_v1';
   var currentSelectedLayer = null;
   var selectedModel = 'isnet'; // 'isnet' (Fast Quality) or 'birefnet' (Studio Quality)
   var isProcessing = false;
@@ -21,6 +22,41 @@
   // DOM elements
   var elStatusBox, elStatusText, elStatusPercent, elProgressBar, elBtnRemove, elBtnText;
   var elChkHideOriginal;
+
+  function loadBgPrefs() {
+    try {
+      var raw = localStorage.getItem(BG_PREFS_KEY);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveBgPrefs() {
+    try {
+      var payload = {
+        model: (selectedModel === 'birefnet') ? 'birefnet' : 'isnet',
+        hideOriginal: elChkHideOriginal ? !!elChkHideOriginal.checked : true
+      };
+      localStorage.setItem(BG_PREFS_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function syncBgModelUI(modelCards) {
+    var isStudio = (selectedModel === 'birefnet');
+    modelCards.forEach(function (c) {
+      var m = c.getAttribute('data-model') || 'isnet';
+      c.classList.toggle('active', m === selectedModel);
+    });
+    var b = document.getElementById('bg-active-engine-badge');
+    var s = document.getElementById('bg-active-engine-sub');
+    var r = document.getElementById('bg-right-res');
+    if (b) b.textContent = isStudio ? 'Studio Quality ✓' : 'Fast Quality ✓';
+    if (s) s.textContent = isStudio ? 'Studio Cutout · Clean Edge' : 'Balanced · Clean Hair Edges';
+    if (r) r.textContent = isStudio ? '1024 px SOTA' : '1024 px';
+  }
 
   function initBgRemover() {
     elStatusBox        = document.getElementById('bg-status-box');
@@ -31,17 +67,34 @@
     elBtnText          = document.getElementById('btn-bg-remove-text');
     elChkHideOriginal  = document.getElementById('chk-bg-hide-original');
 
-    // Dynamic model selection across all model cards in tab-bg
+    var saved = loadBgPrefs();
+
+    // Dynamic model selection across all model cards in tab-bg (restored across AE restarts)
     var modelCards = document.querySelectorAll('#tab-bg .model-card');
+    if (saved.model === 'birefnet' || saved.model === 'isnet') {
+      selectedModel = saved.model;
+    }
+    syncBgModelUI(modelCards);
+
     modelCards.forEach(function (card) {
       card.addEventListener('click', function () {
         if (isProcessing) return;
         var modelType = this.getAttribute('data-model') || 'birefnet';
         selectedModel = modelType;
-        modelCards.forEach(function (c) { c.classList.remove('active'); });
-        this.classList.add('active');
+        syncBgModelUI(modelCards);
+        saveBgPrefs();
       });
     });
+
+    // Hide original toggle (restored across AE restarts)
+    if (elChkHideOriginal) {
+      if (typeof saved.hideOriginal === 'boolean') {
+        elChkHideOriginal.checked = saved.hideOriginal;
+      }
+      elChkHideOriginal.addEventListener('change', saveBgPrefs);
+    }
+
+    window.addEventListener('beforeunload', saveBgPrefs);
 
     // Action button
     if (elBtnRemove) {

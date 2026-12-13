@@ -1617,6 +1617,8 @@ function kaycee_generateCaptions(payloadFilePath) {
         var baseIn         = Number(data.baseInPoint) || 0;
         var fontSize       = Math.max(16, Math.min(300, Number(data.fontSize) || 72));
         var posY           = Math.max(5, Math.min(95, Number(data.posY) || 78));
+        var allCaps        = (data.allCaps !== undefined) ? !!data.allCaps : false;
+        var wordReveal     = (data.wordReveal !== undefined) ? !!data.wordReveal : true;
         var animateOpacity = (data.animateOpacity !== undefined) ? !!data.animateOpacity : true;
         var cues           = data.cues;
         var tagPrefix      = "[KayceeCaption]";
@@ -1640,6 +1642,72 @@ function kaycee_generateCaptions(payloadFilePath) {
             "var r = sourceRectAtTime(time, false);\n" +
             "[r.left + r.width / 2, r.top + r.height / 2];";
 
+        // Dynamic horizontal center per revealed word + locked vertical baseline from full phrase
+        var centerRevealAnchorExpr =
+            "var r = sourceRectAtTime(time, false);\n" +
+            "var tRef = Math.max(inPoint, outPoint - 0.001);\n" +
+            "var rf = sourceRectAtTime(tRef, false);\n" +
+            "var cx = r.width > 0 ? (r.left + r.width / 2) : (rf.left + rf.width / 2);\n" +
+            "var cy = rf.height > 0 ? (rf.top + rf.height / 2) : (r.top + r.height / 2);\n" +
+            "[cx, cy];";
+
+        // Shared ES3 expression helper: dynamically aligns word timestamps when user adds/edits/deletes words in AE
+        var fitWordsHelperJs =
+            "function _nw(s){return (''+s).toLowerCase().replace(/[^a-z0-9\\u00c0-\\u024f\\u3040-\\u30ff\\u4e00-\\u9fff\\uac00-\\ud7af]/g,'');}\n" +
+            "function _fitW(toks,orig,w,tIn,tOut){\n" +
+            "  var M=toks.length,N=w.length,safeOut=Math.max(tIn+0.08,tOut),i,j;\n" +
+            "  if(M===0)return [];\n" +
+            "  if(N===0){var u0=[],st0=(safeOut-tIn)/M;for(i=0;i<M;i++)u0.push([tIn+i*st0,tIn+(i+1)*st0]);return u0;}\n" +
+            "  if(M===N)return w;\n" +
+            "  var tn=[];for(i=0;i<M;i++)tn.push(_nw(toks[i]));\n" +
+            "  var dp=[];for(i=0;i<=M;i++){dp[i]=[];for(j=0;j<=N;j++)dp[i][j]=0;}\n" +
+            "  for(i=M-1;i>=0;i--){for(j=N-1;j>=0;j--){\n" +
+            "    if(tn[i]&&tn[i]===orig[j])dp[i][j]=1+dp[i+1][j+1];\n" +
+            "    else dp[i][j]=dp[i+1][j]>=dp[i][j+1]?dp[i+1][j]:dp[i][j+1];\n" +
+            "  }}\n" +
+            "  var match=[];for(i=0;i<M;i++)match.push(-1);\n" +
+            "  i=0;j=0;var mc=0;\n" +
+            "  while(i<M&&j<N){\n" +
+            "    if(tn[i]&&tn[i]===orig[j]){match[i]=j;mc++;i++;j++;}\n" +
+            "    else if(dp[i+1][j]>=dp[i][j+1])i++;else j++;\n" +
+            "  }\n" +
+            "  if(mc===0){var u1=[],st1=(safeOut-tIn)/M;for(i=0;i<M;i++)u1.push([tIn+i*st1,tIn+(i+1)*st1]);return u1;}\n" +
+            "  var res=[];for(i=0;i<M;i++)res.push(match[i]>=0?[w[match[i]][0],w[match[i]][1]]:null);\n" +
+            "  i=0;var minS=0.08;\n" +
+            "  while(i<M){\n" +
+            "    if(res[i]!==null){i++;continue;}\n" +
+            "    var a=i;while(i<M&&res[i]===null)i++;var b=i-1,cnt=b-a+1;\n" +
+            "    if(a===0&&b<M-1){\n" +
+            "      var nextS=res[b+1][0];\n" +
+            "      if(nextS-tIn>=cnt*minS){var spL=(nextS-tIn)/cnt;for(var k=0;k<cnt;k++)res[a+k]=[tIn+k*spL,tIn+(k+1)*spL];}\n" +
+            "      else{\n" +
+            "        var eI=b+1;while(eI+1<M&&res[eI+1]!==null&&(res[eI][1]-tIn)<(eI+1)*minS)eI++;\n" +
+            "        var eT=(eI+1<M)?(res[eI+1]!==null?res[eI+1][0]:res[eI][1]):Math.max(res[eI][1],safeOut);\n" +
+            "        var spL2=Math.max(0.02,(eT-tIn)/(eI+1));\n" +
+            "        for(var k2=0;k2<=eI;k2++)res[k2]=[tIn+k2*spL2,tIn+(k2+1)*spL2];\n" +
+            "      }\n" +
+            "    }else if(a>0&&b===M-1){\n" +
+            "      var prevE=res[a-1][1];\n" +
+            "      if(safeOut-prevE>=cnt*minS){var spT=(safeOut-prevE)/cnt;for(var t=0;t<cnt;t++)res[a+t]=[prevE+t*spT,prevE+(t+1)*spT];}\n" +
+            "      else{\n" +
+            "        var sI=a-1;while(sI>0&&(safeOut-res[sI][0])<(M-sI)*minS)sI--;\n" +
+            "        var sT=res[sI][0],nT=M-sI,spT2=Math.max(0.02,(safeOut-sT)/nT);\n" +
+            "        for(var t2=0;t2<nT;t2++)res[sI+t2]=[sT+t2*spT2,sT+(t2+1)*spT2];\n" +
+            "      }\n" +
+            "    }else if(a>0&&b<M-1){\n" +
+            "      var gS=res[a-1][1],gE=res[b+1][0];\n" +
+            "      if(gE-gS>=cnt*minS){var spM=(gE-gS)/cnt;for(var m=0;m<cnt;m++)res[a+m]=[gS+m*spM,gS+(m+1)*spM];}\n" +
+            "      else{\n" +
+            "        var mS=res[a-1][0],mC=cnt+1,spM2=Math.max(0.02,(gE-mS)/mC);\n" +
+            "        for(var m2=0;m2<mC;m2++)res[a-1+m2]=[mS+m2*spM2,mS+(m2+1)*spM2];\n" +
+            "      }\n" +
+            "    }\n" +
+            "  }\n" +
+            "  var ok=true;for(i=0;i<M;i++){if(!res[i]){ok=false;break;}if(i>0&&res[i][0]<=res[i-1][0]+0.005){ok=false;break;}}\n" +
+            "  if(!ok){var uf=[],stf=(safeOut-tIn)/M;for(i=0;i<M;i++)uf.push([tIn+i*stf,tIn+(i+1)*stf]);return uf;}\n" +
+            "  return res;\n" +
+            "}\n";
+
         var createdCount = 0;
 
         // Build cues in reverse so cue #1 stays at top of stack cleanly
@@ -1656,24 +1724,114 @@ function kaycee_generateCaptions(payloadFilePath) {
             txtLayer.name = "CAP " + (i + 1) + " · " + cText.substring(0, 22);
             txtLayer.comment = tagPrefix;
 
-            // Keep AE's active font & fill/stroke style untouched; only apply size & center alignment
+            // Keep AE's active font & fill/stroke style untouched; clear stuck AE All Caps (TT) / Small Caps (Tt) when ALL CAPS is OFF
             var textProp = txtLayer.property("ADBE Text Properties").property("ADBE Text Document");
             var textDoc = textProp.value;
+            if (!allCaps) {
+                try {
+                    if (typeof FontCapsOption !== "undefined") {
+                        textDoc.fontCapsOption = FontCapsOption.FONT_NORMAL_CAPS;
+                    }
+                } catch (capsErr1) {}
+                try {
+                    if (typeof FontCapsOption !== "undefined" && typeof textDoc.characterRange === "function" && cText.length > 0) {
+                        textDoc.characterRange(0, cText.length).fontCapsOption = FontCapsOption.FONT_NORMAL_CAPS;
+                    }
+                } catch (capsErr2) {}
+            }
             textDoc.fontSize = fontSize;
             textDoc.justification = ParagraphJustification.CENTER_JUSTIFY;
             textProp.setValue(textDoc);
+
+            // Verify after commit: if AE (< 24.0 or stubborn Character panel TT) still kept allCaps/smallCaps, cleanly resetCharStyle & restore styling
+            if (!allCaps) {
+                var checkDoc = textProp.value;
+                var stillCaps = false;
+                try { stillCaps = !!(checkDoc.allCaps || checkDoc.smallCaps); } catch (chkErr) {}
+                if (stillCaps) {
+                    var sFont = null, sHasFill = true, sFill = null, sHasStroke = false, sStroke = null, sStrokeW = 0, sStrokeOver = false, sTrack = 0;
+                    try { sFont = checkDoc.font; } catch (e) {}
+                    try { sHasFill = !!checkDoc.applyFill; if (sHasFill) sFill = checkDoc.fillColor; } catch (e) {}
+                    try { sHasStroke = !!checkDoc.applyStroke; if (sHasStroke) { sStroke = checkDoc.strokeColor; sStrokeW = checkDoc.strokeWidth; } } catch (e) {}
+                    try { if (sHasStroke) sStrokeOver = !!checkDoc.strokeOverFill; } catch (e) {}
+                    try { sTrack = checkDoc.tracking; } catch (e) {}
+                    try {
+                        checkDoc.resetCharStyle();
+                        checkDoc.text = cText;
+                    } catch (e) {}
+                    try { if (sFont) checkDoc.font = sFont; } catch (e) {}
+                    try {
+                        checkDoc.applyFill = sHasFill;
+                        if (sHasFill && sFill) checkDoc.fillColor = sFill;
+                    } catch (e) {}
+                    try {
+                        checkDoc.applyStroke = sHasStroke;
+                        if (sHasStroke && sStroke) {
+                            checkDoc.strokeColor = sStroke;
+                            checkDoc.strokeWidth = sStrokeW;
+                            checkDoc.strokeOverFill = sStrokeOver;
+                        }
+                    } catch (e) {}
+                    try { checkDoc.tracking = sTrack; } catch (e) {}
+                    try { checkDoc.fontSize = fontSize; } catch (e) {}
+                    try { checkDoc.justification = ParagraphJustification.CENTER_JUSTIFY; } catch (e) {}
+                    try { textProp.setValue(checkDoc); } catch (e) {}
+                }
+            }
 
             // Timing
             txtLayer.startTime = absStart;
             txtLayer.inPoint   = absStart;
             txtLayer.outPoint  = absEnd;
 
+            // Build shared word timestamp & normalized original-word tables when Word Reveal or Opacity Anim is enabled
+            var words = cue.words || [];
+            var tableJs = "[]";
+            var origJs  = "[]";
+            if ((wordReveal || animateOpacity) && words.length > 0) {
+                var pairs = [];
+                var origTokens = [];
+                for (var wi = 0; wi < words.length; wi++) {
+                    var ws = (baseIn + (Number(words[wi].start) || 0)).toFixed(3);
+                    var we = (baseIn + (Number(words[wi].end) || 0)).toFixed(3);
+                    pairs.push("[" + ws + "," + we + "]");
+                    var normTok = String(words[wi].word || "").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g, "");
+                    origTokens.push('"' + normTok + '"');
+                }
+                tableJs = "[" + pairs.join(",") + "]";
+                origJs  = "[" + origTokens.join(",") + "]";
+            }
+
+            // Optional cumulative word-by-word centered reveal ("i" -> "i got" -> "i got my")
+            if (wordReveal && words.length > 0) {
+                try {
+                    var revealExpr =
+                        "var w = " + tableJs + ";\n" +
+                        "var orig = " + origJs + ";\n" +
+                        fitWordsHelperJs +
+                        "var raw = ('' + value).replace(/^\\s+|\\s+$/g, '');\n" +
+                        "var tokens = raw ? raw.split(/\\s+/) : [];\n" +
+                        "var tw = _fitW(tokens, orig, w, inPoint, outPoint);\n" +
+                        "var count = 0;\n" +
+                        "for (var i = 0; i < tw.length; i++) {\n" +
+                        "  if (time >= tw[i][0]) count = i + 1;\n" +
+                        "  else break;\n" +
+                        "}\n" +
+                        "if (count <= 0 && tokens.length > 0) count = 1;\n" +
+                        "tokens.slice(0, count).join(' ');";
+                    textProp.expression = revealExpr;
+                } catch (revErr) {}
+            }
+
             // Auto-center anchor & lower-third / custom Y position
-            try { txtLayer.transform.anchorPoint.expression = centerAnchorExpr; } catch (e) {}
+            try {
+                txtLayer.transform.anchorPoint.expression = (wordReveal && words.length > 0)
+                    ? centerRevealAnchorExpr
+                    : centerAnchorExpr;
+            } catch (e) {}
             txtLayer.transform.position.setValue([comp.width / 2, comp.height * (posY / 100)]);
 
-            // Optional per-word opacity reveal animation (plain text, words fade in one by one on timestamp)
-            var words = cue.words || [];
+            // Optional per-word opacity fade-in animation (works with Word Reveal ON or OFF & manual AE edits)
             if (animateOpacity && words.length > 0) {
                 try {
                     var anims = txtLayer.property("ADBE Text Properties").property("ADBE Text Animators");
@@ -1689,28 +1847,23 @@ function kaycee_generateCaptions(payloadFilePath) {
                     adv.property("ADBE Text Range Units").setValue(2); // 2 = Index
                     adv.property("ADBE Text Range Type2").setValue(3); // 3 = Words
 
-                    var pairs = [];
-                    for (var wi = 0; wi < words.length; wi++) {
-                        var ws = (baseIn + (Number(words[wi].start) || 0)).toFixed(3);
-                        var we = (baseIn + (Number(words[wi].end) || 0)).toFixed(3);
-                        pairs.push("[" + ws + "," + we + "]");
-                    }
-                    var tableJs = "[" + pairs.join(",") + "]";
-
                     var startExpr =
                         "var w = " + tableJs + ";\n" +
-                        "var srcTxt = ('' + text.sourceText).replace(/^\\s+|\\s+$/g, '');\n" +
-                        "var total = Math.max(w.length, srcTxt ? srcTxt.split(/\\s+/).length : 1);\n" +
+                        "var orig = " + origJs + ";\n" +
+                        fitWordsHelperJs +
+                        "var tRef = Math.max(inPoint, outPoint - 0.001);\n" +
+                        "var fullTxt = ('' + text.sourceText.valueAtTime(tRef)).replace(/^\\s+|\\s+$/g, '');\n" +
+                        "var tokens = fullTxt ? fullTxt.split(/\\s+/) : [];\n" +
+                        "var tw = _fitW(tokens, orig, w, inPoint, outPoint);\n" +
                         "var pos = 0;\n" +
-                        "for (var i = 0; i < w.length; i++) {\n" +
-                        "  var st = w[i][0];\n" +
-                        "  var nextSt = (i + 1 < w.length) ? w[i + 1][0] : Math.max(st + 0.06, w[i][1]);\n" +
+                        "for (var i = 0; i < tw.length; i++) {\n" +
+                        "  var st = tw[i][0];\n" +
+                        "  var nextSt = (i + 1 < tw.length) ? tw[i + 1][0] : Math.max(st + 0.06, tw[i][1]);\n" +
                         "  var dur = Math.min(0.12, Math.max(0.02, (nextSt - st) * 0.75));\n" +
                         "  if (time < st) break;\n" +
                         "  var p = Math.min(1, (time - st) / dur);\n" +
                         "  pos = i + p;\n" +
                         "}\n" +
-                        "if (w.length > 0 && pos >= w.length) pos = total;\n" +
                         "pos;";
 
                     var endExpr =

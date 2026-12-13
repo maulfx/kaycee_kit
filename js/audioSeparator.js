@@ -14,8 +14,9 @@
   var path = nodeRequire ? nodeRequire('path') : null;
   var os = nodeRequire ? nodeRequire('os') : null;
 
+  var AUDIO_PREFS_KEY = 'kaycee_audio_prefs_v1';
   var currentSelectedLayer = null;
-  var selectedModel = 'mdx'; // 'mdx' (Fast) or 'roformer' (Quality)
+  var selectedModel = 'fast'; // 'fast' (MDX) or 'quality' (BS-RoFormer)
   var isProcessing = false;
   var engineInstalled = false;
 
@@ -23,6 +24,40 @@
   var elStatusBox, elStatusText, elStatusPercent, elProgressBar, elBtnSeparate;
   var elEngineStatusBox, elEngineDot, elEngineTitle, elEngineSub,
       elLayerName, elLayerPath, elBtnRefresh;
+  var elChkMuteOriginal, elChkImportVocals, elChkImportInst;
+
+  function loadAudioPrefs() {
+    try {
+      var raw = localStorage.getItem(AUDIO_PREFS_KEY);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveAudioPrefs() {
+    try {
+      var payload = {
+        model: (selectedModel === 'quality' || selectedModel === 'roformer') ? 'quality' : 'fast',
+        muteOriginal: elChkMuteOriginal ? !!elChkMuteOriginal.checked : true,
+        importVocals: elChkImportVocals ? !!elChkImportVocals.checked : true,
+        importInst:   elChkImportInst   ? !!elChkImportInst.checked   : true
+      };
+      localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function syncAudioModelUI(cardFast, cardQuality) {
+    var isQuality = (selectedModel === 'quality' || selectedModel === 'roformer');
+    if (cardFast) cardFast.classList.toggle('active', !isQuality);
+    if (cardQuality) cardQuality.classList.toggle('active', isQuality);
+    var b = document.getElementById('audio-active-engine-badge');
+    var s = document.getElementById('audio-active-engine-sub');
+    if (b) b.textContent = isQuality ? 'Studio Quality ✓' : 'Fast Quality ✓';
+    if (s) s.textContent = isQuality ? 'Studio Stems · High Precision' : 'Low VRAM · ~4s per minute';
+  }
 
   function initAudioSeparator() {
     elStatusBox        = document.getElementById('audio-status-box');
@@ -31,17 +66,28 @@
     elProgressBar      = document.getElementById('audio-progress-bar');
     elBtnSeparate      = document.getElementById('btn-audio-separate');
     elLayerName        = document.getElementById('audio-layer-title');
+    elChkMuteOriginal  = document.getElementById('chk-audio-mute-original');
+    elChkImportVocals  = document.getElementById('chk-audio-import-vocals');
+    elChkImportInst    = document.getElementById('chk-audio-import-inst');
 
-    // Model selection cards
+    var saved = loadAudioPrefs();
+
+    // Model selection cards (restored across AE restarts)
     var cardFast = document.getElementById('model-card-fast');
     var cardQuality = document.getElementById('model-card-quality');
+    if (saved.model === 'quality' || saved.model === 'roformer') {
+      selectedModel = 'quality';
+    } else {
+      selectedModel = 'fast';
+    }
+    syncAudioModelUI(cardFast, cardQuality);
 
     if (cardFast) {
       cardFast.addEventListener('click', function () {
         if (isProcessing) return;
         selectedModel = 'fast';
-        cardFast.classList.add('active');
-        if (cardQuality) cardQuality.classList.remove('active');
+        syncAudioModelUI(cardFast, cardQuality);
+        saveAudioPrefs();
       });
     }
 
@@ -49,10 +95,26 @@
       cardQuality.addEventListener('click', function () {
         if (isProcessing) return;
         selectedModel = 'quality';
-        cardQuality.classList.add('active');
-        if (cardFast) cardFast.classList.remove('active');
+        syncAudioModelUI(cardFast, cardQuality);
+        saveAudioPrefs();
       });
     }
+
+    // Stem import toggles (restored across AE restarts)
+    if (elChkMuteOriginal) {
+      if (typeof saved.muteOriginal === 'boolean') elChkMuteOriginal.checked = saved.muteOriginal;
+      elChkMuteOriginal.addEventListener('change', saveAudioPrefs);
+    }
+    if (elChkImportVocals) {
+      if (typeof saved.importVocals === 'boolean') elChkImportVocals.checked = saved.importVocals;
+      elChkImportVocals.addEventListener('change', saveAudioPrefs);
+    }
+    if (elChkImportInst) {
+      if (typeof saved.importInst === 'boolean') elChkImportInst.checked = saved.importInst;
+      elChkImportInst.addEventListener('change', saveAudioPrefs);
+    }
+
+    window.addEventListener('beforeunload', saveAudioPrefs);
 
     // Main action button
     if (elBtnSeparate) {

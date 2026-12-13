@@ -198,11 +198,45 @@ onBtn('btn-fit', function (e) {
   runJSX('kaycee_fitToComp(' + (e.shiftKey ? 'true' : 'false') + ')', parseResult);
 });
 
+// ── Persistent UI State (Active Tab, Opacity, Anchor D-Pad) ──
+var UI_STATE_KEY = 'kaycee_ui_state_v1';
+var uiState = {
+  activeTab: 'tab-tools',
+  opacity: 100,
+  anchorId: 'dpad-mc'
+};
+
+function loadUiState() {
+  try {
+    var raw = localStorage.getItem(UI_STATE_KEY);
+    if (!raw) return;
+    var parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return;
+    if (typeof parsed.activeTab === 'string' && parsed.activeTab) {
+      uiState.activeTab = parsed.activeTab;
+    }
+    if (typeof parsed.opacity === 'number' && !isNaN(parsed.opacity)) {
+      uiState.opacity = Math.max(0, Math.min(100, Math.round(parsed.opacity)));
+    }
+    if (typeof parsed.anchorId === 'string' && parsed.anchorId) {
+      uiState.anchorId = parsed.anchorId;
+    }
+  } catch (e) {}
+}
+
+function saveUiState() {
+  try {
+    localStorage.setItem(UI_STATE_KEY, JSON.stringify(uiState));
+  } catch (e) {}
+}
+
+loadUiState();
+
 // ── Opacity Sync (Input + Slider + Preset Chips + AE Apply) ──
 var opacityInput  = btn('opacity-input');
 var opacitySlider = btn('opacity-slider');
 
-function syncOpacityUI(val) {
+function syncOpacityUI(val, skipPersist) {
   var num = Math.max(0, Math.min(100, Math.round(parseFloat(val) || 0)));
   if (opacityInput)  opacityInput.value = num;
   if (opacitySlider) {
@@ -214,6 +248,8 @@ function syncOpacityUI(val) {
     if (cv === num) chip.classList.add('active-clear');
     else chip.classList.remove('active-clear');
   });
+  uiState.opacity = num;
+  if (!skipPersist) saveUiState();
   return num;
 }
 
@@ -236,7 +272,7 @@ if (opacityInput) {
 }
 
 if (opacitySlider) {
-  updateSliderFill(opacitySlider);
+  syncOpacityUI(uiState.opacity, true);
   opacitySlider.addEventListener('input', function () {
     syncOpacityUI(this.value);
   });
@@ -244,6 +280,8 @@ if (opacitySlider) {
     var val = syncOpacityUI(this.value);
     runJSX('kaycee_setOpacity(' + val + ')', parseResult);
   });
+} else {
+  syncOpacityUI(uiState.opacity, true);
 }
 
 document.querySelectorAll('.opacity-chip').forEach(function (chip) {
@@ -266,23 +304,33 @@ var dpadMap = {
   'dpad-br': { coords: [1.0, 1.0], label: 'Bot Right ↘' }
 };
 
+function applyDpadSelectionUI(id, skipPersist) {
+  var safeId = dpadMap[id] ? id : 'dpad-mc';
+  var entry = dpadMap[safeId];
+  Object.keys(dpadMap).forEach(function (otherId) {
+    var el = btn(otherId);
+    if (el) {
+      el.classList.remove('center', 'active-clear');
+    }
+  });
+  var clicked = btn(safeId);
+  if (clicked) clicked.classList.add('center', 'active-clear');
+
+  var badge = btn('anchor-status-badge');
+  var stat  = btn('comp-status-anchor');
+  if (badge) badge.textContent = entry.label;
+  if (stat)  stat.textContent  = entry.label;
+
+  uiState.anchorId = safeId;
+  if (!skipPersist) saveUiState();
+}
+
+applyDpadSelectionUI(uiState.anchorId, true);
+
 Object.keys(dpadMap).forEach(function (id) {
   var entry = dpadMap[id];
   onBtn(id, function () {
-    Object.keys(dpadMap).forEach(function (otherId) {
-      var el = btn(otherId);
-      if (el) {
-        el.classList.remove('center', 'active-clear');
-      }
-    });
-    var clicked = btn(id);
-    if (clicked) clicked.classList.add('center', 'active-clear');
-
-    var badge = btn('anchor-status-badge');
-    var stat  = btn('comp-status-anchor');
-    if (badge) badge.textContent = entry.label;
-    if (stat)  stat.textContent  = entry.label;
-
+    applyDpadSelectionUI(id);
     runJSX('kaycee_dpad(' + entry.coords[0] + ',' + entry.coords[1] + ')', parseResult);
   });
 });
@@ -414,6 +462,7 @@ if (bgFileInput) {
     var reader = new FileReader();
     reader.onload = function (ev) {
       pendingFileDataURL = ev.target.result;
+      bgDbReady = true;
       applyBackground();
       saveSettings();
     };
@@ -424,6 +473,7 @@ if (bgFileInput) {
 onBtn('btn-clear-bg', function () {
   pendingFileDataURL = null;
   pendingFileType    = 'cleared';
+  bgDbReady = true;
   if (bgFileInput) bgFileInput.value = '';
   updateBgFileInfo('Sky Gradient (Cleared)', 'cleared');
   applyBackground();
@@ -777,6 +827,7 @@ if (charFileInput) {
       mascotState.enabled = true;
       mascotState.dataURL = ev.target.result;
       mascotState.name    = file.name;
+      charDbReady = true;
       updateMascotUI();
       saveSettings();
     };
@@ -913,23 +964,31 @@ if (fontColorInput) {
   fontColorInput.addEventListener('input', function () {
     applyFontColor(this.value);
   });
+  fontColorInput.addEventListener('change', function () {
+    saveSettings(true);
+  });
 }
 
 onBtn('btn-font-color-reset', function () {
   if (fontColorInput) fontColorInput.value = DEFAULT_FONT_COLOR;
   applyFontColor(DEFAULT_FONT_COLOR);
   applyGlowStrength(DEFAULT_GLOW_STRENGTH);
+  saveSettings(true);
 });
 
 if (sliderGlow) {
   sliderGlow.addEventListener('input', function () {
     applyGlowStrength(this.value);
   });
+  sliderGlow.addEventListener('change', function () {
+    saveSettings(true);
+  });
 }
 
 document.querySelectorAll('.glow-preset-btn').forEach(function (b) {
   b.addEventListener('click', function () {
     applyGlowStrength(this.getAttribute('data-glow'));
+    saveSettings(true);
   });
 });
 
@@ -941,6 +1000,9 @@ if (sliderBlur) {
     document.body.classList.toggle('no-bg-blur', !(parseFloat(v) > 0));
     updateSliderFill(sliderBlur);
   });
+  sliderBlur.addEventListener('change', function () {
+    saveSettings(true);
+  });
 }
 
 if (sliderOverlay) {
@@ -949,6 +1011,9 @@ if (sliderOverlay) {
     if (valOverlay) valOverlay.textContent = v + '%';
     document.documentElement.style.setProperty('--overlay-opacity', (v / 100).toFixed(2));
     updateSliderFill(sliderOverlay);
+  });
+  sliderOverlay.addEventListener('change', function () {
+    saveSettings(true);
   });
 }
 
@@ -960,6 +1025,9 @@ if (sliderBtnBlur) {
     document.documentElement.style.setProperty('--btn-blur', v + 'px');
     document.body.classList.toggle('no-card-blur', !(parseFloat(v) > 0));
     updateSliderFill(sliderBtnBlur);
+  });
+  sliderBtnBlur.addEventListener('change', function () {
+    saveSettings(true);
   });
 }
 
@@ -1004,6 +1072,8 @@ onBtn('btn-settings-reset-all', function () {
   saveFpsPresets();
   renderCompFpsButtons();
 
+  bgDbReady = true;
+  charDbReady = true;
   saveSettings();
 });
 
@@ -1015,21 +1085,32 @@ onBtn('btn-settings-apply', function () {
 });
 
 // ── Save & Load Settings ─────────────────────────────────────
-function saveSettings() {
+var bgDbReady = false;
+var charDbReady = false;
+
+function saveSettings(skipDb) {
+  var prev = {};
+  if (!bgDbReady || !charDbReady) {
+    try {
+      var prevRaw = localStorage.getItem('kaycee_settings');
+      if (prevRaw) prev = JSON.parse(prevRaw) || {};
+    } catch (e) {}
+  }
+
   var settings = {
-    bgFileType:     pendingFileType || null,
+    bgFileType:     bgDbReady ? (pendingFileType || null) : (prev.bgFileType !== undefined ? prev.bgFileType : (pendingFileType || null)),
     blurAmount:     sliderBlur ? sliderBlur.value : '0',
     overlayOpacity: sliderOverlay ? sliderOverlay.value : '6',
     btnBlur:        sliderBtnBlur ? sliderBtnBlur.value : '8',
     fontColor:      fontColorInput ? fontColorInput.value : DEFAULT_FONT_COLOR,
     glowStrength:   sliderGlow ? sliderGlow.value : String(DEFAULT_GLOW_STRENGTH),
-    hasBg:          !!pendingFileDataURL,
+    hasBg:          bgDbReady ? !!pendingFileDataURL : !!prev.hasBg,
     mascotEnabled:  mascotState.enabled,
     mascotWrapMode: mascotState.wrapMode,
     mascotScale:    mascotState.scale,
     mascotOpacity:  mascotState.opacity,
     mascotName:     mascotState.name,
-    hasCustomChar:  !!mascotState.dataURL
+    hasCustomChar:  charDbReady ? !!mascotState.dataURL : !!prev.hasCustomChar
   };
   try {
     localStorage.setItem('kaycee_settings', JSON.stringify(settings));
@@ -1037,11 +1118,16 @@ function saveSettings() {
     console.warn('[Kaycee] localStorage save error:', e);
   }
 
-  if (pendingFileDataURL) dbPut('bgFileDataURL', pendingFileDataURL);
-  else dbDelete('bgFileDataURL');
-
-  if (mascotState.dataURL) dbPut('charFileDataURL', mascotState.dataURL);
-  else dbDelete('charFileDataURL');
+  if (!skipDb) {
+    if (bgDbReady) {
+      if (pendingFileDataURL) dbPut('bgFileDataURL', pendingFileDataURL);
+      else dbDelete('bgFileDataURL');
+    }
+    if (charDbReady) {
+      if (mascotState.dataURL) dbPut('charFileDataURL', mascotState.dataURL);
+      else dbDelete('charFileDataURL');
+    }
+  }
 }
 
 function loadSettings() {
@@ -1088,15 +1174,18 @@ function loadSettings() {
   if (settings.hasCustomChar) {
     dbGet('charFileDataURL', function (dataURL) {
       if (dataURL) mascotState.dataURL = dataURL;
+      charDbReady = true;
       updateMascotUI();
     });
   } else {
+    charDbReady = true;
     updateMascotUI();
   }
 
   // Restore Background wallpaper or load default Anime Sky
   if (settings.bgFileType === 'cleared') {
     pendingFileType = 'cleared';
+    bgDbReady = true;
     updateBgFileInfo('Sky Gradient (Cleared)', 'cleared');
     applyBackground();
   } else if (settings.hasBg) {
@@ -1109,10 +1198,12 @@ function loadSettings() {
         pendingFileType = null;
         updateBgFileInfo('Anime_Sky.png', 'image');
       }
+      bgDbReady = true;
       applyBackground();
     });
   } else {
     pendingFileType = null;
+    bgDbReady = true;
     updateBgFileInfo('Anime_Sky.png', 'image');
     applyBackground();
   }
@@ -1573,34 +1664,58 @@ function syncActiveAiTabLayer(force) {
   }
 }
 
+function activateNavTab(targetTabId, skipPersist, skipSync) {
+  var navBtns = document.querySelectorAll('.nav-btn');
+  var matchedBtn = null;
+  navBtns.forEach(function (b) {
+    if (b.getAttribute('data-tab') === targetTabId) matchedBtn = b;
+  });
+  if (!matchedBtn) {
+    targetTabId = 'tab-tools';
+    navBtns.forEach(function (b) {
+      if (b.getAttribute('data-tab') === targetTabId) matchedBtn = b;
+    });
+  }
+
+  navBtns.forEach(function (b) { b.classList.remove('active'); });
+  if (matchedBtn) matchedBtn.classList.add('active');
+
+  document.querySelectorAll('.tab-content').forEach(function (tc) {
+    tc.classList.remove('active');
+  });
+  var targetContent = btn(targetTabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  var sub = btn('brand-subtitle');
+  if (sub && TAB_SUBTITLES[targetTabId]) {
+    sub.textContent = TAB_SUBTITLES[targetTabId];
+  }
+
+  uiState.activeTab = targetTabId;
+  if (!skipPersist) saveUiState();
+
+  if (!skipSync) {
+    syncActiveAiTabLayer(true);
+    if (targetTabId !== 'tab-tools' && window.KayceeEngineManager && typeof window.KayceeEngineManager.ensureChecked === 'function') {
+      window.KayceeEngineManager.ensureChecked();
+    }
+  }
+}
+
 function initNavTabs() {
   var navBtns = document.querySelectorAll('.nav-btn');
   navBtns.forEach(function (navBtn) {
     navBtn.addEventListener('click', function () {
       var targetTabId = this.getAttribute('data-tab');
       if (!targetTabId) return;
-
-      navBtns.forEach(function (b) { b.classList.remove('active'); });
-      this.classList.add('active');
-
-      document.querySelectorAll('.tab-content').forEach(function (tc) {
-        tc.classList.remove('active');
-      });
-      var targetContent = btn(targetTabId);
-      if (targetContent) targetContent.classList.add('active');
-
-      var sub = btn('brand-subtitle');
-      if (sub && TAB_SUBTITLES[targetTabId]) {
-        sub.textContent = TAB_SUBTITLES[targetTabId];
-      }
-
-      syncActiveAiTabLayer(true);
-
-      if (targetTabId !== 'tab-tools' && window.KayceeEngineManager && typeof window.KayceeEngineManager.ensureChecked === 'function') {
-        window.KayceeEngineManager.ensureChecked();
-      }
+      activateNavTab(targetTabId, false, false);
     });
   });
+
+  // Restore last active tab across AE restarts (sync runs once AI modules finish init)
+  if (uiState.activeTab && uiState.activeTab !== 'tab-tools') {
+    activateNavTab(uiState.activeTab, true, true);
+  }
 
   window.addEventListener('focus', function () { syncActiveAiTabLayer(true); });
   var mainShell = btn('main-panel');
@@ -1830,6 +1945,8 @@ window.addEventListener('focus', nudgeRepaint);
 window.addEventListener('pageshow', nudgeRepaint);
 document.addEventListener('visibilitychange', nudgeRepaint);
 window.addEventListener('beforeunload', function () {
+  saveUiState();
+  saveSettings(true);
   var vid = bgLayer ? bgLayer.querySelector('video') : null;
   if (vid) {
     try {
@@ -1847,10 +1964,14 @@ initNavTabs();
 initAiCardMirrors();
 autoCleanOldCache();
 updateCacheStats();
-syncActiveCompStatus(true);
-setTimeout(function () { syncActiveCompStatus(true); }, 600);
 
 if (window.KayceeEngineManager)  window.KayceeEngineManager.init();
 if (window.KayceeAudioSeparator) window.KayceeAudioSeparator.init();
 if (window.KayceeBgRemover)      window.KayceeBgRemover.init();
 if (window.KayceeAutoCaption)    window.KayceeAutoCaption.init();
+
+if (uiState.activeTab !== 'tab-tools' && window.KayceeEngineManager && typeof window.KayceeEngineManager.ensureChecked === 'function') {
+  window.KayceeEngineManager.ensureChecked();
+}
+syncActiveAiTabLayer(true);
+setTimeout(function () { syncActiveAiTabLayer(true); }, 600);
