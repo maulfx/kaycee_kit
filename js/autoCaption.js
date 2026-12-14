@@ -58,6 +58,7 @@
         lang: elLangSelect ? elLangSelect.value : 'auto',
         wordsPerLine: selectedWordsPerLine,
         uppercase: elChkUppercase ? !!elChkUppercase.checked : false,
+        uppercaseMigrated: true,
         wordReveal: elChkWordReveal ? !!elChkWordReveal.checked : true,
         opacityAnim: elChkOpacityAnim ? !!elChkOpacityAnim.checked : true,
         fontSize: elFontSize ? Math.max(16, Math.min(240, parseInt(elFontSize.value, 10) || 72)) : 72,
@@ -177,9 +178,13 @@
     }
 
     // Uppercase toggle re-renders preview immediately & persists
+    // One-time migration: older versions defaulted ALL CAPS to ON and saved uppercase:true automatically
     if (elChkUppercase) {
-      if (typeof savedPrefs.uppercase === 'boolean') {
+      if (savedPrefs.uppercaseMigrated === true && typeof savedPrefs.uppercase === 'boolean') {
         elChkUppercase.checked = savedPrefs.uppercase;
+      } else {
+        elChkUppercase.checked = false;
+        saveCapPrefs();
       }
       elChkUppercase.addEventListener('change', function () {
         saveCapPrefs();

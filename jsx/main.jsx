@@ -1625,6 +1625,94 @@ function kaycee_generateCaptions(payloadFilePath) {
 
         app.beginUndoGroup("Kaycee Auto Captions");
 
+        // Helpers to capture & restore complete TextDocument styling safely across AE 2020-2026+
+        function _captureTextStyle(td) {
+            var st = {
+                fontObject: null, font: null, fontFamily: null,
+                hasFill: true, fillColor: null,
+                hasStroke: false, strokeColor: null, strokeWidth: 0, strokeOverFill: false,
+                fauxBold: false, fauxItalic: false,
+                tracking: null, horizontalScale: null, verticalScale: null
+            };
+            try { if (td.fontObject) st.fontObject = td.fontObject; } catch (e) {}
+            try { if (td.font) st.font = String(td.font); } catch (e) {}
+            try {
+                if (st.fontObject && st.fontObject.familyName) st.fontFamily = String(st.fontObject.familyName);
+                else if (td.fontFamily) st.fontFamily = String(td.fontFamily);
+            } catch (e) {}
+            try { st.hasFill = !!td.applyFill; if (st.hasFill) st.fillColor = td.fillColor; } catch (e) {}
+            try { st.hasStroke = !!td.applyStroke; if (st.hasStroke) { st.strokeColor = td.strokeColor; st.strokeWidth = td.strokeWidth; } } catch (e) {}
+            try { if (st.hasStroke) st.strokeOverFill = !!td.strokeOverFill; } catch (e) {}
+            try { st.fauxBold = !!td.fauxBold; } catch (e) {}
+            try { st.fauxItalic = !!td.fauxItalic; } catch (e) {}
+            try { st.tracking = td.tracking; } catch (e) {}
+            try { st.horizontalScale = td.horizontalScale; } catch (e) {}
+            try { st.verticalScale = td.verticalScale; } catch (e) {}
+            return st;
+        }
+
+        function _applyFontOnly(td, st) {
+            if (!st) return;
+            var applied = false;
+            try {
+                if (st.fontObject) {
+                    td.fontObject = st.fontObject;
+                    applied = true;
+                }
+            } catch (e) {}
+            try {
+                if (st.font && (!applied || td.font !== st.font)) {
+                    td.font = st.font;
+                }
+            } catch (e) {}
+            try { td.fauxBold = !!st.fauxBold; } catch (e) {}
+            try { td.fauxItalic = !!st.fauxItalic; } catch (e) {}
+        }
+
+        function _applyFullStyle(td, st) {
+            if (!st) return;
+            _applyFontOnly(td, st);
+            try {
+                td.applyFill = !!st.hasFill;
+                if (st.hasFill && st.fillColor) td.fillColor = st.fillColor;
+            } catch (e) {}
+            try {
+                td.applyStroke = !!st.hasStroke;
+                if (st.hasStroke && st.strokeColor) {
+                    td.strokeColor = st.strokeColor;
+                    td.strokeWidth = st.strokeWidth;
+                    td.strokeOverFill = !!st.strokeOverFill;
+                }
+            } catch (e) {}
+            try { if (st.tracking !== null && st.tracking !== undefined) td.tracking = st.tracking; } catch (e) {}
+            try { if (st.horizontalScale !== null && st.horizontalScale > 0) td.horizontalScale = st.horizontalScale; } catch (e) {}
+            try { if (st.verticalScale !== null && st.verticalScale > 0) td.verticalScale = st.verticalScale; } catch (e) {}
+        }
+
+        function _isDefaultFallbackFont(fontPs) {
+            if (!fontPs) return true;
+            var f = String(fontPs).toLowerCase();
+            return (f === "myriadpro-regular" || f === "adobeclean-regular");
+        }
+
+        // Snapshot existing text layers in active comp BEFORE removing old captions (only used if addText() falls back to MyriadPro)
+        var oldCapStyle = null;
+        var compTextStyles = [];
+        for (var sc = 1; sc <= comp.numLayers; sc++) {
+            var scanLyr = comp.layer(sc);
+            if (!(scanLyr instanceof TextLayer)) continue;
+            try {
+                var sProp = scanLyr.property("ADBE Text Properties").property("ADBE Text Document");
+                if (!sProp) continue;
+                var captured = _captureTextStyle(sProp.value);
+                if (scanLyr.comment && scanLyr.comment.indexOf(tagPrefix) === 0) {
+                    if (!oldCapStyle) oldCapStyle = captured;
+                } else {
+                    compTextStyles.push(captured);
+                }
+            } catch (e) {}
+        }
+
         // Optionally remove previous Kaycee Auto Caption layers on Re-Apply
         if (data.replaceExisting) {
             for (var rm = comp.numLayers; rm >= 1; rm--) {
@@ -1709,6 +1797,8 @@ function kaycee_generateCaptions(payloadFilePath) {
             "}\n";
 
         var createdCount = 0;
+        var resolvedBatchStyle = null;
+        var styleOverridden = false;
 
         // Build cues in reverse so cue #1 stays at top of stack cleanly
         for (var i = cues.length - 1; i >= 0; i--) {
@@ -1724,9 +1814,39 @@ function kaycee_generateCaptions(payloadFilePath) {
             txtLayer.name = "CAP " + (i + 1) + " · " + cText.substring(0, 22);
             txtLayer.comment = tagPrefix;
 
-            // Keep AE's active font & fill/stroke style untouched; clear stuck AE All Caps (TT) / Small Caps (Tt) when ALL CAPS is OFF
+            // Resolve intended last-used font & style once on the first created layer so every cue matches cleanly
             var textProp = txtLayer.property("ADBE Text Properties").property("ADBE Text Document");
             var textDoc = textProp.value;
+
+            if (!resolvedBatchStyle) {
+                var nativeStyle = _captureTextStyle(textDoc);
+                resolvedBatchStyle = nativeStyle;
+
+                // Keep AE's native Character panel font untouched!
+                // Only fall back to previous captions / comp text layers if addText() reverted to AE's factory default (MyriadPro-Regular)
+                if (_isDefaultFallbackFont(nativeStyle.font)) {
+                    var fallbackSrc = null;
+                    if (oldCapStyle && !_isDefaultFallbackFont(oldCapStyle.font)) {
+                        fallbackSrc = oldCapStyle;
+                    } else {
+                        for (var cf = 0; cf < compTextStyles.length; cf++) {
+                            if (!_isDefaultFallbackFont(compTextStyles[cf].font)) {
+                                fallbackSrc = compTextStyles[cf];
+                                break;
+                            }
+                        }
+                    }
+                    if (fallbackSrc) {
+                        resolvedBatchStyle = fallbackSrc;
+                        styleOverridden = true;
+                    }
+                }
+            }
+
+            // Apply resolved font/style cleanly & clear stuck AE All Caps (TT) / Small Caps (Tt) when ALL CAPS is OFF
+            if (styleOverridden) {
+                _applyFullStyle(textDoc, resolvedBatchStyle);
+            }
             if (!allCaps) {
                 try {
                     if (typeof FontCapsOption !== "undefined") {
@@ -1743,36 +1863,18 @@ function kaycee_generateCaptions(payloadFilePath) {
             textDoc.justification = ParagraphJustification.CENTER_JUSTIFY;
             textProp.setValue(textDoc);
 
-            // Verify after commit: if AE (< 24.0 or stubborn Character panel TT) still kept allCaps/smallCaps, cleanly resetCharStyle & restore styling
+            // Verify after commit: if AE (< 24.0 or stubborn Character panel TT) still kept allCaps/smallCaps, resetCharStyle & restore FULL style including fontObject/fauxBold/fauxItalic
             if (!allCaps) {
                 var checkDoc = textProp.value;
                 var stillCaps = false;
                 try { stillCaps = !!(checkDoc.allCaps || checkDoc.smallCaps); } catch (chkErr) {}
                 if (stillCaps) {
-                    var sFont = null, sHasFill = true, sFill = null, sHasStroke = false, sStroke = null, sStrokeW = 0, sStrokeOver = false, sTrack = 0;
-                    try { sFont = checkDoc.font; } catch (e) {}
-                    try { sHasFill = !!checkDoc.applyFill; if (sHasFill) sFill = checkDoc.fillColor; } catch (e) {}
-                    try { sHasStroke = !!checkDoc.applyStroke; if (sHasStroke) { sStroke = checkDoc.strokeColor; sStrokeW = checkDoc.strokeWidth; } } catch (e) {}
-                    try { if (sHasStroke) sStrokeOver = !!checkDoc.strokeOverFill; } catch (e) {}
-                    try { sTrack = checkDoc.tracking; } catch (e) {}
+                    var preResetStyle = resolvedBatchStyle || _captureTextStyle(checkDoc);
                     try {
                         checkDoc.resetCharStyle();
                         checkDoc.text = cText;
                     } catch (e) {}
-                    try { if (sFont) checkDoc.font = sFont; } catch (e) {}
-                    try {
-                        checkDoc.applyFill = sHasFill;
-                        if (sHasFill && sFill) checkDoc.fillColor = sFill;
-                    } catch (e) {}
-                    try {
-                        checkDoc.applyStroke = sHasStroke;
-                        if (sHasStroke && sStroke) {
-                            checkDoc.strokeColor = sStroke;
-                            checkDoc.strokeWidth = sStrokeW;
-                            checkDoc.strokeOverFill = sStrokeOver;
-                        }
-                    } catch (e) {}
-                    try { checkDoc.tracking = sTrack; } catch (e) {}
+                    _applyFullStyle(checkDoc, preResetStyle);
                     try { checkDoc.fontSize = fontSize; } catch (e) {}
                     try { checkDoc.justification = ParagraphJustification.CENTER_JUSTIFY; } catch (e) {}
                     try { textProp.setValue(checkDoc); } catch (e) {}
