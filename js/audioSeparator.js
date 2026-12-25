@@ -675,6 +675,7 @@
           var res = JSON.parse(rawRes);
           if (res && res.ok) {
             updateProgress(100, 'Successfully Imported! 🎉');
+            if (window.KayceeNotify) window.KayceeNotify.playDone();
           } else {
             handleSeparationFailure('Failed to import to timeline: ' + (res ? res.error : rawRes));
           }

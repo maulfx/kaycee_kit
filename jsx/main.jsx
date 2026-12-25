@@ -1482,17 +1482,263 @@ function kaycee_getSelectedImageLayer(previewOnly) {
             return _err("Selected layer '" + lyr.name + "' is not an image footage layer (PNG, JPG, PSD, WebP, etc.).");
         }
 
+        var mCount = 0;
+        try {
+            var mp0 = lyr.property("ADBE Mask Parade");
+            if (mp0) mCount = mp0.numProperties;
+        } catch (mcErr) {}
+
+        var bCount = 0;
+        try {
+            var fx0 = lyr.property("ADBE Effect Parade");
+            if (fx0) {
+                for (var fi = 1; fi <= fx0.numProperties; fi++) {
+                    var eff0 = fx0.property(fi);
+                    if (eff0 && eff0.matchName === "ADBE Paint" && eff0.enabled) {
+                        var pg0 = eff0.property("ADBE Paint Group");
+                        if (pg0) {
+                            for (var si = 1; si <= pg0.numProperties; si++) {
+                                var st0 = pg0.property(si);
+                                if (st0 && st0.enabled) bCount++;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (bcErr) {}
+
         return JSON.stringify({
             ok: true,
             name: lyr.name,
             index: lyr.index,
+            compId: comp.id,
+            wasLocked: !!lyr.locked,
             filePath: filePath,
             width: width,
             height: height,
+            maskCount: mCount,
+            brushCount: bCount,
             isPreComp: (lyr.source instanceof CompItem)
         });
     } catch (e) {
         return _err("Error detecting image layer: " + e.toString());
+    }
+}
+
+// Lock or restore lock state on a specific source layer (used for safe Rig auto-lock)
+function kaycee_setLayerLock(layerIndex, compId, shouldLock) {
+    try {
+        var comp = null;
+        if (compId) {
+            for (var ci = 1; ci <= app.project.numItems; ci++) {
+                var item = app.project.item(ci);
+                if ((item instanceof CompItem) && item.id === compId) {
+                    comp = item;
+                    break;
+                }
+            }
+        }
+        if (!comp) comp = kaycee_getComp();
+        if (!comp) return _err("No active composition.");
+        if (!layerIndex || layerIndex < 1 || layerIndex > comp.numLayers) {
+            return _err("Layer index out of range.");
+        }
+        var lyr = comp.layer(layerIndex);
+        var prevLocked = !!lyr.locked;
+        lyr.locked = !!shouldLock;
+        return JSON.stringify({ ok: true, prevLocked: prevLocked, locked: !!lyr.locked });
+    } catch (e) {
+        return _err("Lock toggle failed: " + e.toString());
+    }
+}
+
+// Open selected image layer in Layer Viewer & activate AE's native Brush Tool (Ctrl+B)
+function kaycee_activateBrushOnLayer() {
+    try {
+        var comp = kaycee_getComp();
+        if (!comp) return _err("No active composition in After Effects.");
+
+        var layers = comp.selectedLayers;
+        if (!layers || layers.length === 0) {
+            return _err("Pilih dulu layer gambar di timeline After Effects.");
+        }
+
+        var lyr = layers[0];
+        if (!lyr.source || !((lyr.source instanceof FootageItem) || (lyr.source instanceof CompItem))) {
+            return _err("Layer '" + lyr.name + "' bukan layer gambar.");
+        }
+
+        // Open the layer directly in AE's Layer panel so Brush Tool can paint right on it
+        try {
+            if (typeof lyr.openInViewer === "function") {
+                lyr.openInViewer();
+            }
+        } catch (ovErr) {}
+
+        // Switch active AE tool to native Paintbrush
+        var toolSwitched = false;
+        try {
+            if (typeof ToolType !== "undefined" && ToolType.Tool_Paintbrush !== undefined) {
+                app.project.toolType = ToolType.Tool_Paintbrush;
+                toolSwitched = true;
+            }
+        } catch (ttErr) {}
+
+        return JSON.stringify({
+            ok: true,
+            name: lyr.name,
+            toolSwitched: toolSwitched
+        });
+    } catch (e) {
+        return _err("Could not activate Brush mode: " + e.toString());
+    }
+}
+
+// Read all AE Brush strokes (ADBE Paint) AND Mask paths (ADBE Mask Parade) on selected image layer
+function kaycee_getSelectedImageMasks() {
+    try {
+        var comp = kaycee_getComp();
+        if (!comp) return _err("No active composition in After Effects.");
+
+        var layers = comp.selectedLayers;
+        if (!layers || layers.length === 0) {
+            return _err("Pilih layer gambar yang sudah dicoret Brush atau diberi Mask di After Effects.");
+        }
+
+        var lyr = layers[0];
+        var baseRaw = kaycee_getSelectedImageLayer(false);
+        var baseRes = _capParseJson(baseRaw);
+        if (!baseRes || !baseRes.ok) {
+            return baseRaw;
+        }
+
+        var maskList = [];
+
+        // 1. Read native AE Mask paths (Pen Tool G / Shape Tool Q)
+        var masksProp = lyr.property("ADBE Mask Parade");
+        if (masksProp && masksProp.numProperties > 0) {
+            for (var m = 1; m <= masksProp.numProperties; m++) {
+                var mp = masksProp.property(m);
+                if (!mp) continue;
+                var shapeProp = mp.property("ADBE Mask Shape");
+                if (!shapeProp) continue;
+                var shape = shapeProp.valueAtTime(comp.time, false);
+                if (!shape || !shape.vertices || shape.vertices.length < 2) continue;
+
+                var expVal = 0;
+                try { expVal = Number(mp.property("ADBE Mask Offset").valueAtTime(comp.time, false)) || 0; } catch (eExp) {}
+                var featherVal = 0;
+                try {
+                    var fv = mp.property("ADBE Mask Feather").valueAtTime(comp.time, false);
+                    featherVal = (fv && fv.length >= 2) ? ((Number(fv[0]) + Number(fv[1])) / 2) : (Number(fv) || 0);
+                } catch (eFea) {}
+
+                var verts = [];
+                var inT = [];
+                var outT = [];
+                for (var vi = 0; vi < shape.vertices.length; vi++) {
+                    verts.push([Number(shape.vertices[vi][0]), Number(shape.vertices[vi][1])]);
+                    inT.push((shape.inTangents && shape.inTangents[vi]) ? [Number(shape.inTangents[vi][0]), Number(shape.inTangents[vi][1])] : [0, 0]);
+                    outT.push((shape.outTangents && shape.outTangents[vi]) ? [Number(shape.outTangents[vi][0]), Number(shape.outTangents[vi][1])] : [0, 0]);
+                }
+
+                maskList.push({
+                    kind: "mask",
+                    name: mp.name || ("Mask " + m),
+                    closed: !!shape.closed,
+                    inverted: !!mp.inverted,
+                    expansion: expVal,
+                    feather: featherVal,
+                    vertices: verts,
+                    inTangents: inT,
+                    outTangents: outT
+                });
+            }
+        }
+
+        // 2. Read native AE Brush strokes (Paint effect / Ctrl+B)
+        var brushCount = 0;
+        var fxParade = lyr.property("ADBE Effect Parade");
+        if (fxParade && fxParade.numProperties > 0) {
+            for (var eIdx = 1; eIdx <= fxParade.numProperties; eIdx++) {
+                var eff = fxParade.property(eIdx);
+                if (!eff || eff.matchName !== "ADBE Paint" || !eff.enabled) continue;
+                var pGroup = eff.property("ADBE Paint Group");
+                if (!pGroup || pGroup.numProperties === 0) continue;
+
+                for (var sIdx = 1; sIdx <= pGroup.numProperties; sIdx++) {
+                    var stroke = pGroup.property(sIdx);
+                    if (!stroke || !stroke.enabled) continue;
+
+                    var sShapeProp = null;
+                    try { sShapeProp = stroke.property("ADBE Paint Shape"); } catch (spErr) {}
+                    if (!sShapeProp) continue;
+
+                    var sShape = sShapeProp.valueAtTime(comp.time, false);
+                    if (!sShape || !sShape.vertices || sShape.vertices.length < 1) continue;
+
+                    var diam = 22;
+                    try {
+                        var sOpts = stroke.property("ADBE Paint Properties");
+                        if (sOpts) {
+                            var dp = sOpts.property("ADBE Paint Diameter");
+                            if (dp) diam = Math.max(2, Number(dp.valueAtTime(comp.time, false)) || 22);
+                        }
+                    } catch (dErr) {}
+
+                    var px = 0, py = 0, ax = 0, ay = 0, sx = 100, sy = 100;
+                    try {
+                        var sTr = stroke.property("ADBE Paint Transform");
+                        if (sTr) {
+                            var pPos = sTr.property("ADBE Paint Position");
+                            if (pPos) { var pv = pPos.valueAtTime(comp.time, false); px = Number(pv[0]) || 0; py = Number(pv[1]) || 0; }
+                            var pAnc = sTr.property("ADBE Paint Anchor Point");
+                            if (pAnc) { var av = pAnc.valueAtTime(comp.time, false); ax = Number(av[0]) || 0; ay = Number(av[1]) || 0; }
+                            var pScl = sTr.property("ADBE Paint Scale");
+                            if (pScl) { var sv = pScl.valueAtTime(comp.time, false); sx = Number(sv[0]) || 100; sy = Number(sv[1]) || 100; }
+                        }
+                    } catch (trErr) {}
+
+                    var scX = sx / 100.0;
+                    var scY = sy / 100.0;
+                    var bVerts = [];
+                    var bIn = [];
+                    var bOut = [];
+                    for (var bi = 0; bi < sShape.vertices.length; bi++) {
+                        var vx = (Number(sShape.vertices[bi][0]) - ax) * scX + px;
+                        var vy = (Number(sShape.vertices[bi][1]) - ay) * scY + py;
+                        bVerts.push([vx, vy]);
+                        var itx = (sShape.inTangents && sShape.inTangents[bi]) ? (Number(sShape.inTangents[bi][0]) * scX) : 0;
+                        var ity = (sShape.inTangents && sShape.inTangents[bi]) ? (Number(sShape.inTangents[bi][1]) * scY) : 0;
+                        var otx = (sShape.outTangents && sShape.outTangents[bi]) ? (Number(sShape.outTangents[bi][0]) * scX) : 0;
+                        var oty = (sShape.outTangents && sShape.outTangents[bi]) ? (Number(sShape.outTangents[bi][1]) * scY) : 0;
+                        bIn.push([itx, ity]);
+                        bOut.push([otx, oty]);
+                    }
+
+                    maskList.push({
+                        kind: "brush",
+                        name: stroke.name || ("Brush " + sIdx),
+                        closed: false,
+                        inverted: false,
+                        diameter: diam * ((Math.abs(scX) + Math.abs(scY)) * 0.5),
+                        expansion: 0,
+                        feather: 2.0,
+                        vertices: bVerts,
+                        inTangents: bIn,
+                        outTangents: bOut
+                    });
+                    brushCount++;
+                }
+            }
+        }
+
+        baseRes.masks = maskList;
+        baseRes.maskCount = maskList.length - brushCount;
+        baseRes.brushCount = brushCount;
+        return JSON.stringify(baseRes);
+    } catch (e) {
+        return _err("Error reading AE masks/brush strokes: " + e.toString());
     }
 }
 
@@ -1519,6 +1765,11 @@ function kaycee_importAndAddCutout(pngPath, targetLayerIndex, hideOriginal, qual
 
         var io = new ImportOptions(pngFile);
         var item = app.project.importFile(io);
+        try {
+            if (item && item.mainSource && typeof AlphaMode !== "undefined") {
+                item.mainSource.alphaMode = AlphaMode.STRAIGHT;
+            }
+        } catch (amErr) {}
         try { item.name = itemName; } catch(e) {}
 
         var newLayer = comp.layers.add(item);
@@ -1573,6 +1824,67 @@ function kaycee_importAndAddCutout(pngPath, targetLayerIndex, hideOriginal, qual
     } catch (e) {
         try { app.endUndoGroup(); } catch(ex) {}
         return _err("Failed to import cutout into AE: " + e.toString());
+    }
+}
+
+// Replace selected image layer's PNG footage in-place (preserves Rig anchor, parent, Track Matte & keyframes!)
+function kaycee_replaceLayerFootage(pngPath, targetLayerIndex) {
+    try {
+        var comp = kaycee_getComp();
+        if (!comp) return _err("No active composition in After Effects.");
+
+        var targetLayer = null;
+        if (targetLayerIndex && targetLayerIndex >= 1 && targetLayerIndex <= comp.numLayers) {
+            targetLayer = comp.layer(targetLayerIndex);
+        } else if (comp.selectedLayers && comp.selectedLayers.length > 0) {
+            targetLayer = comp.selectedLayers[0];
+        }
+        if (!targetLayer) return _err("Target layer not found in composition.");
+
+        var pngFile = new File(pngPath);
+        if (!pngFile.exists) return _err("Filled PNG file not found: " + pngPath);
+
+        // If target is a FootageItem, replace footage cleanly in-place (or replaceSource with fresh Straight Alpha)
+        if (targetLayer.source && (targetLayer.source instanceof FootageItem)) {
+            app.beginUndoGroup("Kaycee Replace Layer Footage");
+
+            var io = new ImportOptions(pngFile);
+            var newFootage = app.project.importFile(io);
+            try {
+                if (newFootage && newFootage.mainSource && typeof AlphaMode !== "undefined") {
+                    newFootage.mainSource.alphaMode = AlphaMode.STRAIGHT;
+                }
+            } catch (amErr) {}
+            try {
+                if (targetLayer.source.parentFolder) newFootage.parentFolder = targetLayer.source.parentFolder;
+                newFootage.name = targetLayer.name + " (Filled)";
+            } catch (fnErr) {}
+
+            // replaceSource keeps position, anchor, scale, rotation, parent, Track Matte, & ALL keyframes intact!
+            targetLayer.replaceSource(newFootage, false);
+
+            // Turn off temporary AE Paint brush strokes on the layer so the clean filled image shows immediately
+            try {
+                var fx = targetLayer.property("ADBE Effect Parade");
+                if (fx) {
+                    for (var fi = 1; fi <= fx.numProperties; fi++) {
+                        var eff = fx.property(fi);
+                        if (eff && eff.matchName === "ADBE Paint") {
+                            eff.enabled = false;
+                        }
+                    }
+                }
+            } catch (pfErr) {}
+
+            app.endUndoGroup();
+            return JSON.stringify({ ok: true, replaced: true, name: targetLayer.name, index: targetLayer.index });
+        }
+
+        // Fallback for Pre-Comp layers: import above as new layer
+        return kaycee_importAndAddCutout(pngPath, targetLayerIndex, true, "Area Fill");
+    } catch (e) {
+        try { app.endUndoGroup(); } catch (ex) {}
+        return _err("Failed to replace layer footage: " + e.toString());
     }
 }
 
@@ -1985,5 +2297,256 @@ function kaycee_generateCaptions(payloadFilePath) {
     } catch (e) {
         try { app.endUndoGroup(); } catch (ex) {}
         return _err("Auto Caption generation failed: " + e.toString());
+    }
+}
+
+// ============================================================
+// Live2D / 2.5D Layer Rig Importer (Full-Canvas PNGs + Auto-Hierarchy)
+// ============================================================
+function kaycee_importRigLayers(payloadFilePath) {
+    try {
+        var f = new File(payloadFilePath);
+        if (!f.exists) return _err("Rig payload file not found: " + payloadFilePath);
+        f.encoding = "UTF-8";
+        if (!f.open("r")) return _err("Cannot open rig payload file.");
+        var raw = f.read();
+        f.close();
+
+        var data = _capParseJson(raw);
+        if (!data || !data.layers || data.layers.length === 0) {
+            return _err("Rig payload contains no layers.");
+        }
+
+        var parentComp = null;
+        if (data.compId) {
+            for (var pci = 1; pci <= app.project.numItems; pci++) {
+                var pcItem = app.project.item(pci);
+                if ((pcItem instanceof CompItem) && pcItem.id === data.compId) {
+                    parentComp = pcItem;
+                    break;
+                }
+            }
+        }
+        if (!parentComp) parentComp = kaycee_getComp();
+        var rigW = Math.max(64, Math.round(Number(data.width) || (parentComp ? parentComp.width : 1080)));
+        var rigH = Math.max(64, Math.round(Number(data.height) || (parentComp ? parentComp.height : 1080)));
+        var rigFps = parentComp ? parentComp.frameRate : 30;
+        var rigDur = parentComp ? parentComp.duration : 10;
+        var baseName = String(data.sourceName || "Character").replace(/\.[^.]+$/, "");
+        var compName = "Rig · " + baseName;
+
+        app.beginUndoGroup("Kaycee Layer Rig Import");
+
+        var folder = null;
+        try {
+            folder = app.project.items.addFolder(compName);
+        } catch (fe) {}
+
+        var rigComp = app.project.items.addComp(compName, rigW, rigH, 1, rigDur, rigFps);
+        try { if (folder) rigComp.parentFolder = folder; } catch (fe2) {}
+
+        var layerById = {};
+        var importedCount = 0;
+
+        // 0. Optional locked & hidden Original Reference Guide layer at the very bottom (like Lazer Parts)
+        if (data.sourceFile) {
+            try {
+                var srcGuideFile = new File(data.sourceFile);
+                if (srcGuideFile.exists) {
+                    var guideIo = new ImportOptions(srcGuideFile);
+                    var guideFootage = app.project.importFile(guideIo);
+                    try {
+                        if (folder) guideFootage.parentFolder = folder;
+                        guideFootage.name = "Original - reference";
+                    } catch (gfe) {}
+                    var guideLyr = rigComp.layers.add(guideFootage);
+                    guideLyr.name = "Original - reference";
+                    var gw = guideFootage.width || rigW;
+                    var gh = guideFootage.height || rigH;
+                    var gScale = Math.min(rigW / gw, rigH / gh) * 100.0;
+                    try {
+                        guideLyr.transform.position.setValue([rigW * 0.5, rigH * 0.5]);
+                        guideLyr.transform.scale.setValue([gScale, gScale]);
+                        guideLyr.enabled = false;
+                        guideLyr.locked = true;
+                    } catch (gte) {}
+                }
+            } catch (guideErr) {}
+        }
+
+        // Import layers in Z-order (inherits AE Preferences -> Labels -> Still [Lavender])
+        for (var i = 0; i < data.layers.length; i++) {
+            var info = data.layers[i];
+            if (!info || !info.file) continue;
+            var pngFile = new File(info.file);
+            if (!pngFile.exists) continue;
+
+            var io = new ImportOptions(pngFile);
+            var footage = app.project.importFile(io);
+            try {
+                if (footage && footage.mainSource && typeof AlphaMode !== "undefined") {
+                    footage.mainSource.alphaMode = AlphaMode.STRAIGHT;
+                }
+            } catch (amErr2) {}
+            try {
+                if (folder) footage.parentFolder = folder;
+                footage.name = info.name || info.id;
+            } catch (fe3) {}
+
+            var lyr = rigComp.layers.add(footage);
+            lyr.name = info.name || info.id;
+
+            // Support both cropped bounding-box PNGs (ComfyUI See-through) and full-canvas PNGs
+            var hasBox = (info.left !== undefined && info.top !== undefined);
+            var fw = footage.width || rigW;
+            var fh = footage.height || rigH;
+
+            var fracX = 0.5;
+            var fracY = 0.5;
+            if (info.anchor && info.anchor.length === 2) {
+                fracX = Number(info.anchor[0]);
+                fracY = Number(info.anchor[1]);
+            }
+
+            if (hasBox) {
+                var boxLeft = Number(info.left) || 0;
+                var boxTop  = Number(info.top)  || 0;
+                var ax = fw * fracX;
+                var ay = fh * fracY;
+                try {
+                    lyr.transform.anchorPoint.setValue([ax, ay]);
+                    lyr.transform.position.setValue([boxLeft + ax, boxTop + ay]);
+                } catch (aeBox) {}
+            } else {
+                var axFull = rigW * fracX;
+                var ayFull = rigH * fracY;
+                try {
+                    lyr.transform.anchorPoint.setValue([axFull, ayFull]);
+                    lyr.transform.position.setValue([axFull, ayFull]);
+                } catch (ae) {}
+            }
+
+            layerById[info.id] = lyr;
+            importedCount++;
+        }
+
+        // Auto-apply Alpha Track Matte for Iris -> Eyewhite (keeps sclera visible while clipping moving pupils!)
+        if (data.applyEyeMattes !== false) {
+            var mattePairs = [
+                ["irides-l", "eyewhite-l"],
+                ["irides-r", "eyewhite-r"],
+                ["irides",   "eyewhite"]
+            ];
+            for (var mp = 0; mp < mattePairs.length; mp++) {
+                var irisLyr = layerById[mattePairs[mp][0]];
+                var scleraLyr = layerById[mattePairs[mp][1]];
+                if (irisLyr && scleraLyr && typeof irisLyr.setTrackMatte === "function" && typeof TrackMatteType !== "undefined") {
+                    try {
+                        irisLyr.setTrackMatte(scleraLyr, TrackMatteType.ALPHA);
+                        scleraLyr.enabled = true; // Keep white sclera visible beneath the matted iris!
+                    } catch (tmErr) {}
+                }
+            }
+        }
+
+        // Wire parent-child hierarchy after all layers exist
+        for (var p = 0; p < data.layers.length; p++) {
+            var childInfo = data.layers[p];
+            if (!childInfo || !childInfo.parent) continue;
+            var childLyr = layerById[childInfo.id];
+            var parLyr = layerById[childInfo.parent];
+            if (childLyr && parLyr && childLyr !== parLyr) {
+                try { childLyr.parent = parLyr; } catch (pe) {}
+            }
+        }
+
+        // Optional Live 2.5D Idle null rig (supports both See-through tags and legacy IDs)
+        if (data.addIdleRig && importedCount > 0) {
+            try {
+                var ctrl = rigComp.layers.addNull();
+                ctrl.name = "Live2.5D Controls";
+
+                function _addRigSlider(lbl, val) {
+                    var fx = ctrl.property("ADBE Effect Parade").addProperty("ADBE Slider Control");
+                    fx.name = lbl;
+                    fx.property("ADBE Slider Control-0001").setValue(val);
+                }
+                _addRigSlider("Breath Amount", 1.2);
+                _addRigSlider("Breath Speed", 0.28);
+                _addRigSlider("Head Sway", 1.1);
+                _addRigSlider("Hair Sway", 2.2);
+
+                var breathIds = ["topwear", "body"];
+                for (var bi = 0; bi < breathIds.length; bi++) {
+                    var bLyr = layerById[breathIds[bi]];
+                    if (bLyr) {
+                        bLyr.transform.scale.expression =
+                            'var c = thisComp.layer("Live2.5D Controls");\n' +
+                            'var b = Math.sin(time * c.effect("Breath Speed")("Slider") * Math.PI * 2) * c.effect("Breath Amount")("Slider");\n' +
+                            '[value[0] + b * 0.4, value[1] + b];';
+                    }
+                }
+
+                var headIds = ["head", "face", "head_face"];
+                for (var hdi = 0; hdi < headIds.length; hdi++) {
+                    var hLyr = layerById[headIds[hdi]];
+                    if (hLyr) {
+                        hLyr.transform.rotation.expression =
+                            'var c = thisComp.layer("Live2.5D Controls");\n' +
+                            'Math.sin(time * c.effect("Breath Speed")("Slider") * Math.PI * 2 - 0.8) * c.effect("Head Sway")("Slider");';
+                        break;
+                    }
+                }
+
+                var hairExprs = [
+                    { id: "hairb",       ph: "0.4", mul: "0.7" },
+                    { id: "back hair",   ph: "0.4", mul: "0.7" },
+                    { id: "back_hair",   ph: "0.4", mul: "0.7" },
+                    { id: "hairf",       ph: "0.9", mul: "0.65" },
+                    { id: "front hair",  ph: "0.9", mul: "0.65" },
+                    { id: "front_bangs", ph: "0.9", mul: "0.65" },
+                    { id: "hair",        ph: "0.7", mul: "0.7" },
+                    { id: "sidelock_L",  ph: "1.2", mul: "1.1" },
+                    { id: "sidelock_R",  ph: "1.8", mul: "1.1" }
+                ];
+                for (var hi = 0; hi < hairExprs.length; hi++) {
+                    var he = hairExprs[hi];
+                    if (layerById[he.id]) {
+                        layerById[he.id].transform.rotation.expression =
+                            'var c = thisComp.layer("Live2.5D Controls");\n' +
+                            'Math.sin(time * c.effect("Breath Speed")("Slider") * Math.PI * 2 + ' + he.ph + ') * (c.effect("Hair Sway")("Slider") * ' + he.mul + ');';
+                    }
+                }
+            } catch (idleErr) {}
+        }
+
+        // Add the new Rig Pre-Comp into active comp and open it so user can jump straight to Puppet Tool
+        if (parentComp) {
+            try {
+                // Capture source layer reference BEFORE adding rigLayer (which shifts indices by +1)
+                var srcLyr = null;
+                if (data.targetLayerIndex && data.targetLayerIndex >= 1 && data.targetLayerIndex <= parentComp.numLayers) {
+                    srcLyr = parentComp.layer(data.targetLayerIndex);
+                }
+                var rigLayer = parentComp.layers.add(rigComp);
+                rigLayer.name = compName;
+                if (srcLyr && srcLyr !== rigLayer) {
+                    rigLayer.startTime = srcLyr.startTime;
+                    rigLayer.inPoint = srcLyr.inPoint;
+                    rigLayer.outPoint = srcLyr.outPoint;
+                    try { rigLayer.transform.position.setValue(srcLyr.transform.position.value); } catch (e) {}
+                    try { rigLayer.transform.scale.setValue(srcLyr.transform.scale.value); } catch (e) {}
+                    try { rigLayer.moveBefore(srcLyr); } catch (e) {}
+                }
+            } catch (pcErr) {}
+        }
+
+        try { rigComp.openInViewer(); } catch (ovErr) {}
+
+        app.endUndoGroup();
+        return JSON.stringify({ ok: true, count: importedCount, compName: compName });
+    } catch (e) {
+        try { app.endUndoGroup(); } catch (ex) {}
+        return _err("Layer Rig import failed: " + e.toString());
     }
 }

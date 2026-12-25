@@ -69,6 +69,16 @@
           </svg>
           <span>Caption</span>
         </button>
+        <button id="nav-btn-rig" class="nav-btn" data-tab="tab-rig"
+          title="AI Live2D / 2.5D Layer Splitter, Redraw &amp; Auto-Parent Rig">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 12 12 17 22 12"></polyline>
+            <polyline points="2 17 12 22 22 17"></polyline>
+          </svg>
+          <span>Rig</span>
+        </button>
       </div>
     </div>
 
@@ -458,20 +468,37 @@
                   <span class="toggle-slider"></span>
                 </span>
               </label>
-              <div class="stat-pill-row mini">
-                <span class="stat-k">Preserve Alpha</span>
-                <span class="stat-v">On</span>
-              </div>
+              <label class="toggle-switch-row" title="Ambil area background dan jadikan karakter transparan (Invert Cutout)">
+                <span class="toggle-text">BG Cutout</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-bg-invert" class="sr-only-check" />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
             </div>
 
-            <!-- L3: EDGE MATTE REFINE -->
+            <!-- L3: DIRECT AE BRUSH / MASK AREA FILL -->
             <div class="glass-card card-l3">
-              <div class="card-label">Edge Matte Refine</div>
-              <div class="pill-btn active-clear full">Hair &amp; Strands ✓</div>
-              <div class="stat-pill-row">
-                <span class="stat-k">Edge Feather</span>
-                <span class="stat-v">0.5 px</span>
+              <div class="card-header-bar">
+                <span class="card-label">Area Fill</span>
+                <span id="bg-mask-badge" class="clear-badge">Brush / Mask</span>
               </div>
+              <div class="comp-duo-row">
+                <button type="button" id="btn-bg-brush-mode" class="pill-btn compact"
+                  title="Buka layer gambar di AE &amp; aktifkan Brush Tool (Ctrl+B) untuk langsung coret area kosong">Brush</button>
+                <button type="button" id="btn-bg-fill-mask" class="pill-btn active-clear compact"
+                  title="Isi otomatis hanya area yang dicoret Brush atau diberi Mask di AE (bagian lain tidak diproses)">
+                  <span id="btn-bg-fill-mask-text">Fill Area</span>
+                </button>
+              </div>
+              <label class="toggle-switch-row" title="Ganti footage layer terpilih langsung tanpa merusak Anchor, Parent, Track Matte &amp; Keyframe Rig">
+                <span class="toggle-text">Replace layer</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-bg-fill-replace" class="sr-only-check" />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <span id="bg-mask-hint" class="mini-caption">Brush on AE layer → Fill</span>
             </div>
 
             <!-- L4: SOURCE LAYER -->
@@ -744,6 +771,175 @@
         </div>
       </div> <!-- /#tab-caption -->
 
+      <!-- TAB 5: AI LIVE2D / 2.5D LAYER RIG SPLITTER -->
+      <div id="tab-rig" class="tab-content">
+        <div class="tight-columns">
+          <!-- LEFT COLUMN -->
+          <div class="tight-col-left">
+
+            <!-- L1: HIERARCHY & REDRAW OPTIONS (ComfyUI See-through Local) -->
+            <div class="glass-card card-l1">
+              <div class="card-header-bar">
+                <span class="card-label">Parts &amp; Inpaint</span>
+                <span class="clear-badge">See-through ✓</span>
+              </div>
+              <label class="toggle-switch-row" title="Pisahkan bagian simetris (mata, telinga, tangan K/K) &amp; rambut depan/belakang">
+                <span class="toggle-text">Split L/R &amp; Hair</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-rig-tblr" class="sr-only-check" checked />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <label class="toggle-switch-row" title="Gunakan LaMa AI inpainting saat memisahkan rambut (OFF = OpenCV lebih ringan)">
+                <span class="toggle-text">LaMa Inpaint</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-rig-lama" class="sr-only-check" checked />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <label class="toggle-switch-row" title="Otomatis deteksi &amp; selamatkan aksesoris karakter yang terlewat oleh See-through (pita, pin, bros, benda kecil) sebagai layer terpisah menggunakan Gemini + SAM 2.1 Large">
+                <span class="toggle-text">Recover Accessories</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-rig-recover" class="sr-only-check" checked />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <label class="toggle-switch-row" title="Ala Lazer Parts: otomatis retry See-through (seed 2) kalau telinga/bagian penting hilang + 2x review perbaikan Gemini &amp; SAM 2.1 Large">
+                <span class="toggle-text">Auto Retry (Lazer)</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-rig-retry" class="sr-only-check" checked />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+              <label class="toggle-switch-row" title="Tambahkan null Live2.5D Idle (napas &amp; sway halus) setelah import">
+                <span class="toggle-text">Auto Idle Null</span>
+                <span class="switch-wrap">
+                  <input type="checkbox" id="chk-rig-idle" class="sr-only-check" />
+                  <span class="toggle-slider"></span>
+                </span>
+              </label>
+            </div>
+
+            <!-- L2: SOURCE IMAGE -->
+            <div class="glass-card card-l2">
+              <div class="card-label">Source Layer</div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Image</span>
+                <span id="rig-source-name" class="stat-v">AE Selected</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Size</span>
+                <span id="rig-source-dim" class="stat-v">--</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Status</span>
+                <span id="rig-source-status" class="stat-v">Ready</span>
+              </div>
+            </div>
+
+            <!-- L3: BATCH QUEUE (MULTI-IMAGE + AUTO-LOCK) -->
+            <div class="glass-card card-l3">
+              <div class="card-header-bar">
+                <span class="card-label">Batch Queue</span>
+                <button id="btn-rig-queue-add" type="button" class="cap-mini-apply"
+                  title="Tambahkan layer gambar terpilih di AE ke antrian batch (auto-lock saat mulai)">+ Add</button>
+              </div>
+              <div id="rig-queue-list" class="rig-mini-list">
+                <div class="cap-transcript-empty">Empty · click + Add for batch</div>
+              </div>
+            </div>
+
+            <!-- L4: RIG HISTORY & OPEN FOLDER -->
+            <div class="glass-card card-l4">
+              <div class="card-header-bar">
+                <span class="card-label">History</span>
+                <button id="btn-rig-open-folder" type="button" class="cap-mini-apply" disabled
+                  title="Buka folder hasil PNG &amp; summary_compare.png di File Explorer">Folder</button>
+              </div>
+              <div id="rig-history-list" class="rig-mini-list">
+                <div class="cap-transcript-empty">No past rig results yet</div>
+              </div>
+            </div>
+
+          </div><!-- /.tight-col-left -->
+
+          <!-- RIGHT COLUMN -->
+          <div class="tight-col-right">
+
+            <!-- R1: SPLIT & IMPORT CTA -->
+            <div class="glass-card card-r1">
+              <div class="player-top-row">
+                <div class="art-tile">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                    <polyline points="2 12 12 17 22 12"></polyline>
+                    <polyline points="2 17 12 22 22 17"></polyline>
+                  </svg>
+                </div>
+                <div class="player-meta">
+                  <span id="rig-layer-title" class="player-title">Image · Live2D Rig</span>
+                  <span id="rig-status-text" class="player-sub">Ready to split layers</span>
+                </div>
+                <span id="rig-status-percent" class="clear-badge">0%</span>
+              </div>
+              <div id="rig-status-box" class="audio-status-box">
+                <div class="audio-progress-bar-wrap">
+                  <div id="rig-progress-bar" class="audio-progress-bar" style="width: 0%;"></div>
+                </div>
+              </div>
+              <button id="btn-rig-split" class="btn-audio-primary"
+                title="Pisahkan gambar terpilih jadi hierarki PNG transparan + redraw &amp; import Pre-Comp AE">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                <span id="btn-rig-split-text">Split &amp; Import Rig</span>
+              </button>
+            </div>
+
+            <!-- R2: EXTRACTED HIERARCHY PREVIEW -->
+            <div class="glass-card card-r2">
+              <div class="card-header-bar">
+                <span class="card-label">Hierarchy</span>
+                <button id="btn-rig-reimport" type="button" class="cap-mini-apply" disabled
+                  title="Import ulang layer yang dicentang ke Pre-Comp AE">Re-Import</button>
+              </div>
+              <div id="rig-layers-list" class="rig-layers-list">
+                <div class="cap-transcript-empty">Run Split to inspect extracted layers</div>
+              </div>
+            </div>
+
+            <!-- R3: ENGINE & CACHE -->
+            <div class="glass-card card-r3">
+              <div class="card-label">Engine &amp; Cache</div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Engine</span>
+                <span id="rig-active-engine-badge" class="stat-v">See-through ✓</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">ComfyUI</span>
+                <span id="rig-comfy-badge" class="stat-v">Checking...</span>
+              </div>
+              <div class="stat-pill-row">
+                <span class="stat-k">Cache</span>
+                <span id="rig-right-cache" class="stat-v">0 KB</span>
+              </div>
+            </div>
+
+            <!-- R4: MASCOT WRAP -->
+            <div class="glass-card card-r4">
+              <div class="card-label">Mascot Wrap</div>
+              <div class="pill-btn active-clear slim">
+                <span id="rig-wrap-label">Tight · Top ✓</span>
+              </div>
+              <span id="rig-mascot-name" class="mini-caption">Columbina · Active</span>
+            </div>
+
+          </div><!-- /.tight-col-right -->
+        </div>
+      </div> <!-- /#tab-rig -->
+
     </div> <!-- /.workspace-stage -->
 
     <!-- FLOATING BOTTOM DOCK (3 icons — no Edit Precomp pencil) -->
@@ -887,6 +1083,28 @@
             </div>
           </div>
 
+          <!-- L6: GEMINI RIG QC (API KEY LOADED AUTOMATICALLY FROM config.local.json) -->
+          <div class="glass-card card-l4 prefs-card">
+            <div class="card-header-bar">
+              <span class="card-label">Gemini Rig QC</span>
+              <span id="vision-api-badge" class="clear-badge">Ready ✓</span>
+            </div>
+            <label class="toggle-switch-row" title="Aktifkan pemeriksaan otomatis Gemini setelah See-through (deteksi aksesoris hilang &amp; koreksi urutan layer)">
+              <span class="toggle-text">Auto Vision QC</span>
+              <span class="switch-wrap">
+                <input type="checkbox" id="chk-vision-enabled" class="sr-only-check" checked />
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+            <select id="sel-vision-model" class="cap-select" title="Pilih model Gemini untuk QC Layer Rig">
+              <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash</option>
+              <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+              <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
+              <option value="gemini-3-flash-preview">Gemini 3 Flash Preview</option>
+            </select>
+            <button type="button" id="btn-vision-test" class="pill-btn active-clear mini-btn full" title="Tes koneksi Gemini QC">Test Gemini</button>
+          </div>
+
         </div><!-- /.tight-col-left -->
 
         <!-- PREFS RIGHT COLUMN -->
@@ -958,6 +1176,10 @@
               <span id="eng-status-caption" class="stat-v">...</span>
             </div>
             <div class="stat-pill-row">
+              <span class="stat-k">Layer Rig</span>
+              <span id="eng-status-rig" class="stat-v">...</span>
+            </div>
+            <div class="stat-pill-row">
               <span class="stat-k">Compute</span>
               <span id="eng-status-compute" class="stat-v">...</span>
             </div>
@@ -973,11 +1195,32 @@
               <span class="stat-k">Captions</span>
               <span id="cache-size-captions" class="stat-v">0 KB</span>
             </div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Rig Layers</span>
+              <span id="cache-size-rigs" class="stat-v">0 KB</span>
+            </div>
           </div>
 
-          <!-- R4: DEFAULTS -->
+          <!-- R4: NOTIFICATION SOUND & DEFAULTS -->
           <div class="glass-card card-r4 prefs-card">
-            <div class="card-label">Defaults</div>
+            <div class="card-header-bar">
+              <span class="card-label">Done Sound</span>
+              <button type="button" id="btn-test-notify-sound" class="inline-link-btn"
+                title="Test Crystal Chime sound">Test ▶</button>
+            </div>
+            <label class="toggle-switch-row"
+              title="Putar suara Crystal Chime saat Audio AI, Bg Remover, Caption, atau Layer Rig selesai">
+              <span class="toggle-text">Crystal Chime</span>
+              <span class="switch-wrap">
+                <input type="checkbox" id="chk-notify-sound" class="sr-only-check" checked />
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+            <div class="mascot-slider-row">
+              <span class="mini-slider-k">Vol</span>
+              <input type="range" id="slider-notify-volume" min="10" max="100" step="5" value="70" />
+              <span id="val-notify-volume" class="clear-badge">70%</span>
+            </div>
             <button id="btn-settings-reset-all" class="pill-btn full" title="Reset all settings to default">Reset
               All</button>
           </div>
@@ -1029,6 +1272,7 @@
   <script src="js/audioSeparator.js"></script>
   <script src="js/bgRemover.js"></script>
   <script src="js/autoCaption.js"></script>
+  <script src="js/layerRig.js"></script>
   <script src="js/main.js"></script>
 </body>
 

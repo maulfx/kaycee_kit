@@ -187,7 +187,7 @@ html, body {
 
 /* ── Top Navigation Pill Bar ───────────────────────────────── */
 .nav-bar {
-  width: 318px;
+  width: 368px;
   max-width: 100%;
   display: flex;
   align-items: center;
@@ -676,6 +676,59 @@ input:checked + .stem-pill-face {
   font-weight: 700;
   text-align: right;
   outline: none;
+}
+
+/* ── Layer Rig Tab Hierarchy Preview List ──────────────────── */
+.rig-layers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 92px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.rig-layer-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: rgba(18, 32, 64, 0.42);
+  border: 0.8px solid rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+}
+
+.rig-layer-row:hover {
+  border-color: rgba(255, 255, 255, 0.58);
+  background: rgba(18, 32, 64, 0.62);
+}
+
+.rig-layer-row input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 11px;
+  height: 11px;
+  margin: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.rig-layer-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 8px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rig-layer-parent {
+  font-size: 6.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
 }
 
 .mini-plus-btn {
@@ -1906,6 +1959,75 @@ body.mascot-off .tight-col-right {
     height: 285px !important;
     opacity: calc(var(--mascot-opacity) * 0.65);
   }
+}
+
+/* Rig Batch Queue & History compact lists */
+.rig-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 76px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+.rig-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: rgba(29, 50, 94, 0.28);
+  border: 0.8px solid rgba(255, 255, 255, 0.30);
+  font-size: 8.5px;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.rig-mini-row:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.58);
+}
+
+.rig-mini-row.active {
+  background: rgba(255, 255, 255, 0.90);
+  border-color: #ffffff;
+  color: var(--accent);
+}
+
+.rig-mini-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.rig-mini-meta {
+  font-size: 7.5px;
+  opacity: 0.82;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rig-mini-del {
+  background: transparent;
+  border: none;
+  color: inherit;
+  opacity: 0.72;
+  font-size: 9px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.rig-mini-del:hover {
+  opacity: 1;
 }
 
 /* Skip zero-blur backdrop readback passes in CEF software compositing */

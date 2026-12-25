@@ -1081,6 +1081,7 @@
           var res = JSON.parse(rawRes);
           if (res && res.ok) {
             updateProgress(100, 'Added ' + (res.count || activeCues.length) + ' caption layers!', true);
+            if (window.KayceeNotify) window.KayceeNotify.playDone();
           } else {
             handleFailure('AE Caption error: ' + (res ? res.error : rawRes));
           }

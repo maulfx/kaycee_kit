@@ -1,0 +1,12 @@
+# Local API keys & secret configuration (NEVER commit to GitHub)
+config.local.json
+*.local.json
+.env
+.env.*
+
+# Python & OS cache files
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db

@@ -17,7 +17,7 @@
   var lastStatus = null;
 
   var elBadge, elStatusText, elProgressBox, elProgressBar, elBtnCheck, elBtnInstall;
-  var elStatAudio, elStatBg, elStatCaption, elStatCompute;
+  var elStatAudio, elStatBg, elStatCaption, elStatRig, elStatCompute;
 
   function getPanelRoot() {
     if (!path) return '';
@@ -87,15 +87,16 @@
   }
 
   function cacheElements() {
-    elBadge       = document.getElementById('eng-setup-badge');
-    elStatusText  = document.getElementById('eng-setup-status-text');
+    elBadge = document.getElementById('eng-setup-badge');
+    elStatusText = document.getElementById('eng-setup-status-text');
     elProgressBox = document.getElementById('eng-setup-progress-box');
     elProgressBar = document.getElementById('eng-setup-progress-bar');
-    elBtnCheck    = document.getElementById('btn-engine-check');
-    elBtnInstall  = document.getElementById('btn-engine-install');
-    elStatAudio   = document.getElementById('eng-status-audio');
-    elStatBg      = document.getElementById('eng-status-bg');
+    elBtnCheck = document.getElementById('btn-engine-check');
+    elBtnInstall = document.getElementById('btn-engine-install');
+    elStatAudio = document.getElementById('eng-status-audio');
+    elStatBg = document.getElementById('eng-status-bg');
     elStatCaption = document.getElementById('eng-status-caption');
+    elStatRig = document.getElementById('eng-status-rig');
     elStatCompute = document.getElementById('eng-status-compute');
   }
 
@@ -120,6 +121,7 @@
     setStatValue(elStatAudio, 'No Python', 'status-miss');
     setStatValue(elStatBg, 'No Python', 'status-miss');
     setStatValue(elStatCaption, 'No Python', 'status-miss');
+    setStatValue(elStatRig, 'No Python', 'status-miss');
     setStatValue(elStatCompute, 'Needs Setup', 'status-miss');
     if (elBadge) elBadge.textContent = 'Setup Req';
     if (elStatusText && !isInstalling) {
@@ -134,13 +136,17 @@
     var mods = data.models || {};
     var ffmpegOk = !!data.ffmpeg;
 
-    var sAudio   = formatFeature(!!pkgs.audio, !!mods.audioFast, !!mods.audioStudio, true, ffmpegOk);
-    var sBg      = formatFeature(!!pkgs.bg, !!mods.bgFast, !!mods.bgStudio, false, ffmpegOk);
+    var sAudio = formatFeature(!!pkgs.audio, !!mods.audioFast, !!mods.audioStudio, true, ffmpegOk);
+    var sBg = formatFeature(!!pkgs.bg, !!mods.bgFast, !!mods.bgStudio, false, ffmpegOk);
     var sCaption = formatFeature(!!pkgs.caption, !!mods.captionFast, !!mods.captionStudio, true, ffmpegOk);
+    var sRig = mods.rigSeeThrough
+      ? { text: 'See-through ✓', level: 'status-ok' }
+      : { text: 'ComfyUI Req', level: 'status-warn' };
 
     setStatValue(elStatAudio, sAudio.text, sAudio.level);
     setStatValue(elStatBg, sBg.text, sBg.level);
     setStatValue(elStatCaption, sCaption.text, sCaption.level);
+    setStatValue(elStatRig, sRig.text, sRig.level);
 
     var computeText = 'CPU';
     var computeLevel = 'status-warn';
@@ -176,6 +182,7 @@
     syncTabIdleStatus('audio-queue-status', !!r.audio);
     syncTabIdleStatus('bg-source-status', !!r.bg);
     syncTabIdleStatus('cap-source-status', !!r.caption);
+    syncTabIdleStatus('rig-source-status', !!r.rig);
 
     if (window.KayceeAudioSeparator && typeof window.KayceeAudioSeparator.setReady === 'function') {
       window.KayceeAudioSeparator.setReady(!!r.audio);
@@ -246,7 +253,7 @@
             if (typeof callback === 'function') callback(parsed);
             return;
           }
-        } catch (e) {}
+        } catch (e) { }
       }
       renderMissingPython(err ? err.trim().split(/\r?\n/)[0] : '');
       if (typeof callback === 'function') callback(null);

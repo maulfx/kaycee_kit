@@ -21,7 +21,8 @@
 
   // DOM elements
   var elStatusBox, elStatusText, elStatusPercent, elProgressBar, elBtnRemove, elBtnText;
-  var elChkHideOriginal;
+  var elChkHideOriginal, elChkInvert, elChkFillReplace;
+  var elBtnBrushMode, elBtnFillMask, elBtnFillMaskText, elMaskBadge, elMaskHint;
 
   function loadBgPrefs() {
     try {
@@ -38,10 +39,18 @@
     try {
       var payload = {
         model: (selectedModel === 'birefnet') ? 'birefnet' : 'isnet',
-        hideOriginal: elChkHideOriginal ? !!elChkHideOriginal.checked : true
+        hideOriginal: elChkHideOriginal ? !!elChkHideOriginal.checked : true,
+        invertBg: elChkInvert ? !!elChkInvert.checked : false,
+        replaceOnFill: elChkFillReplace ? !!elChkFillReplace.checked : false
       };
       localStorage.setItem(BG_PREFS_KEY, JSON.stringify(payload));
     } catch (e) {}
+  }
+
+  function syncCutoutButtonLabel() {
+    if (!elBtnText || isProcessing) return;
+    var isInv = elChkInvert && elChkInvert.checked;
+    elBtnText.textContent = isInv ? 'Extract BG Cutout & Import' : 'Remove Background & Import';
   }
 
   function syncBgModelUI(modelCards) {
@@ -66,6 +75,13 @@
     elBtnRemove        = document.getElementById('btn-bg-remove');
     elBtnText          = document.getElementById('btn-bg-remove-text');
     elChkHideOriginal  = document.getElementById('chk-bg-hide-original');
+    elChkInvert        = document.getElementById('chk-bg-invert');
+    elChkFillReplace   = document.getElementById('chk-bg-fill-replace');
+    elBtnBrushMode     = document.getElementById('btn-bg-brush-mode');
+    elBtnFillMask      = document.getElementById('btn-bg-fill-mask');
+    elBtnFillMaskText  = document.getElementById('btn-bg-fill-mask-text');
+    elMaskBadge        = document.getElementById('bg-mask-badge');
+    elMaskHint         = document.getElementById('bg-mask-hint');
 
     var saved = loadBgPrefs();
 
@@ -86,7 +102,7 @@
       });
     });
 
-    // Hide original toggle (restored across AE restarts)
+    // Hide original & BG Cutout (invert) toggles (restored across AE restarts)
     if (elChkHideOriginal) {
       if (typeof saved.hideOriginal === 'boolean') {
         elChkHideOriginal.checked = saved.hideOriginal;
@@ -94,12 +110,40 @@
       elChkHideOriginal.addEventListener('change', saveBgPrefs);
     }
 
+    if (elChkInvert) {
+      if (typeof saved.invertBg === 'boolean') {
+        elChkInvert.checked = saved.invertBg;
+      }
+      syncCutoutButtonLabel();
+      elChkInvert.addEventListener('change', function () {
+        syncCutoutButtonLabel();
+        saveBgPrefs();
+      });
+    }
+
+    if (elChkFillReplace) {
+      if (typeof saved.replaceOnFill === 'boolean') {
+        elChkFillReplace.checked = saved.replaceOnFill;
+      }
+      elChkFillReplace.addEventListener('change', saveBgPrefs);
+    }
+
     window.addEventListener('beforeunload', saveBgPrefs);
 
-    // Action button
+    // Action buttons
     if (elBtnRemove) {
       elBtnRemove.addEventListener('click', function () {
         startBackgroundRemoval();
+      });
+    }
+    if (elBtnBrushMode) {
+      elBtnBrushMode.addEventListener('click', function () {
+        activateBrushOnAELayer();
+      });
+    }
+    if (elBtnFillMask) {
+      elBtnFillMask.addEventListener('click', function () {
+        startMaskAreaFill();
       });
     }
   }
@@ -165,13 +209,30 @@
     return 'python';
   }
 
-  function getScriptPath() {
+  function getScriptPath(scriptName) {
     var currentDir = window.location.pathname;
     if (process.platform === 'win32' && currentDir.startsWith('/')) {
       currentDir = currentDir.substring(1);
     }
     var panelRoot = path.dirname(decodeURIComponent(currentDir));
-    return path.join(panelRoot, 'bin', 'remove_bg.py');
+    return path.join(panelRoot, 'bin', scriptName || 'remove_bg.py');
+  }
+
+  function reloadMainJSX(callback) {
+    try {
+      var currentDir = window.location.pathname;
+      if (process.platform === 'win32' && currentDir.startsWith('/')) {
+        currentDir = currentDir.substring(1);
+      }
+      var panelRoot = path.dirname(decodeURIComponent(currentDir));
+      var jsxPath = path.join(panelRoot, 'jsx', 'main.jsx').replace(/\\/g, '/');
+      var evalCode = 'try { $.evalFile(new File(' + JSON.stringify(jsxPath) + ')); "ok"; } catch(e) { e.toString(); }';
+      window.runJSX(evalCode, function () {
+        if (typeof callback === 'function') callback();
+      });
+    } catch (e) {
+      if (typeof callback === 'function') callback();
+    }
   }
 
   /**
@@ -198,6 +259,18 @@
             clipEl.textContent = lName;
             clipEl.title = lName;
           }
+          var mc = (typeof res.maskCount === 'number') ? res.maskCount : 0;
+          var bc = (typeof res.brushCount === 'number') ? res.brushCount : 0;
+          if (elMaskBadge) {
+            if (bc > 0 && mc > 0) elMaskBadge.textContent = bc + 'B · ' + mc + 'M ✓';
+            else if (bc > 0) elMaskBadge.textContent = bc + ' Brush ✓';
+            else if (mc > 0) elMaskBadge.textContent = mc + ' Mask ✓';
+            else elMaskBadge.textContent = 'Brush / Mask';
+          }
+          if (elMaskHint) {
+            var total = bc + mc;
+            elMaskHint.textContent = total > 0 ? (total + ' area siap diisi') : 'Brush on AE layer → Fill';
+          }
           if (!isProcessing && elBtnRemove) elBtnRemove.disabled = false;
         } else {
           currentSelectedLayer = null;
@@ -209,6 +282,8 @@
             clipEl.textContent = 'No Selection';
             clipEl.title = (res && res.error) ? res.error : '';
           }
+          if (elMaskBadge) elMaskBadge.textContent = 'Brush / Mask';
+          if (elMaskHint) elMaskHint.textContent = 'Brush on AE layer → Fill';
         }
         if (typeof callback === 'function') callback(res);
       } catch (err) {
@@ -256,14 +331,18 @@
         return;
       }
 
+      var invertBg = elChkInvert ? !!elChkInvert.checked : false;
       isProcessing = true;
       if (elBtnRemove) {
         elBtnRemove.disabled = true;
         elBtnRemove.classList.add('processing');
-        if (elBtnText) elBtnText.textContent = 'Removing Background...';
+        if (elBtnText) elBtnText.textContent = invertBg ? 'Extracting Background...' : 'Removing Background...';
       }
+      if (elBtnBrushMode) elBtnBrushMode.disabled = true;
+      if (elBtnFillMask) elBtnFillMask.disabled = true;
 
-      var qualityLabel = (selectedModel === 'isnet') ? 'Fast Quality' : 'Studio Quality';
+      var baseQualityLabel = (selectedModel === 'isnet') ? 'Fast Quality' : 'Studio Quality';
+      var qualityLabel = invertBg ? ('BG Cutout · ' + baseQualityLabel) : baseQualityLabel;
 
       currentProgressVal = 0;
       updateProgress(10, 'Initializing...');
@@ -276,10 +355,11 @@
       } catch (e) {}
 
       var baseName = path.basename(sourceFile, path.extname(sourceFile));
-      var outputFile = path.join(outDir, baseName + '_cutout_' + Date.now() + '.png');
+      var fileSuffix = invertBg ? '_bgcutout_' : '_cutout_';
+      var outputFile = path.join(outDir, baseName + fileSuffix + Date.now() + '.png');
 
       var pyExe = getPythonExecutable();
-      var pyScript = getScriptPath();
+      var pyScript = getScriptPath('remove_bg.py');
 
       var cmdArgs = [
         pyScript,
@@ -287,8 +367,9 @@
         '-o', outputFile,
         '-m', selectedModel
       ];
+      if (invertBg) cmdArgs.push('--invert');
 
-      updateProgress(20, 'Starting AI Cutout (' + qualityLabel + ')...');
+      updateProgress(20, (invertBg ? 'Starting BG Cutout (' : 'Starting AI Cutout (') + baseQualityLabel + ')...');
 
       var proc = child_process.spawn(pyExe, cmdArgs, {
         windowsHide: true,
@@ -353,6 +434,7 @@
         var res = JSON.parse(rawRes);
         if (res && res.ok) {
           updateProgress(100, 'Cutout Imported Successfully! 🎉');
+          if (window.KayceeNotify) window.KayceeNotify.playDone();
         } else {
           handleFailure('Failed to import into timeline: ' + (res ? res.error : rawRes));
         }
@@ -384,12 +466,160 @@
     resetProcessingState();
   }
 
+  function activateBrushOnAELayer() {
+    if (isProcessing) return;
+    reloadMainJSX(function () {
+      window.runJSX('kaycee_activateBrushOnLayer()', function (rawResult) {
+        var res = null;
+        try { res = JSON.parse(rawResult); } catch (e) {}
+        if (!res || !res.ok) {
+          alert(res && res.error ? res.error : 'Pilih dulu layer gambar di timeline AE.');
+          return;
+        }
+        if (elMaskHint) {
+          elMaskHint.textContent = res.toolSwitched
+            ? 'Coret area kosong di AE → klik Fill Area'
+            : 'Tekan Ctrl+B, coret di AE → klik Fill Area';
+        }
+        if (elStatusText) elStatusText.textContent = 'Brush ready on ' + (res.name || 'layer');
+      });
+    });
+  }
+
+  function startMaskAreaFill() {
+    if (isProcessing) return;
+    if (!child_process || !fs || !path || !os) {
+      alert('Node.js is not active in this CEP panel. Ensure --enable-nodejs is set in manifest.xml.');
+      return;
+    }
+
+    reloadMainJSX(function () {
+      window.runJSX('kaycee_getSelectedImageMasks()', function (rawResult) {
+        var res = null;
+        try { res = JSON.parse(rawResult); } catch (e) {}
+        if (!res || !res.ok) {
+          alert(res && res.error ? res.error : 'Pilih dulu layer gambar yang sudah dicoret Brush atau diberi Mask di AE.');
+          return;
+        }
+        if (!res.masks || res.masks.length === 0) {
+          alert('Belum ada coretan Brush atau Mask pada layer "' + (res.name || 'Image') + '".\n\nKlik tombol "Brush" lalu coret langsung di area kosong pada layer AE (atau buat Mask pakai Pen Tool G), setelah itu klik "Fill Area".');
+          return;
+        }
+
+        var sourceFile = res.filePath;
+        if (!sourceFile || !fs.existsSync(sourceFile)) {
+          alert('File gambar tidak ditemukan di disk: ' + (sourceFile || 'Unknown'));
+          return;
+        }
+
+        var pyScript = getScriptPath('fill_mask.py');
+        if (!fs.existsSync(pyScript)) {
+          alert('Script bin/fill_mask.py tidak ditemukan.');
+          return;
+        }
+
+        isProcessing = true;
+        if (elBtnRemove) elBtnRemove.disabled = true;
+        if (elBtnBrushMode) elBtnBrushMode.disabled = true;
+        if (elBtnFillMask) elBtnFillMask.disabled = true;
+        if (elBtnFillMaskText) elBtnFillMaskText.textContent = 'Filling...';
+
+        currentProgressVal = 0;
+        updateProgress(10, 'Reading AE Brush / Mask strokes...');
+
+        var outDir = path.join(os.tmpdir(), 'kaycee_cutouts');
+        try { if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true }); } catch (e) {}
+
+        var stamp = Date.now();
+        var baseName = path.basename(sourceFile, path.extname(sourceFile)).replace(/[^a-zA-Z0-9_-]/g, '_');
+        var maskJsonFile = path.join(outDir, baseName + '_mask_' + stamp + '.json');
+        var outputFile = path.join(outDir, baseName + '_filled_' + stamp + '.png');
+
+        try {
+          fs.writeFileSync(maskJsonFile, JSON.stringify({ masks: res.masks }), 'utf8');
+        } catch (we) {
+          handleFailure('Gagal menyimpan data brush/mask: ' + we.message);
+          return;
+        }
+
+        var pyExe = getPythonExecutable();
+        var proc = child_process.spawn(pyExe, [
+          pyScript,
+          '-i', sourceFile,
+          '-m', maskJsonFile,
+          '-o', outputFile
+        ], {
+          windowsHide: true,
+          env: getCustomEnv()
+        });
+
+        var logAcc = '';
+        proc.stdout.on('data', function (data) {
+          var str = data.toString();
+          logAcc += str;
+          var lines = str.split(/\r?\n/);
+          for (var i = 0; i < lines.length; i++) {
+            var match = lines[i].trim().match(/\[PROGRESS:(\d+)\]\s*(.*)/i);
+            if (match) {
+              updateProgress(parseInt(match[1], 10), match[2] || 'Filling area...');
+            }
+          }
+        });
+        proc.stderr.on('data', function (data) { logAcc += data.toString(); });
+        proc.on('error', function (err) {
+          handleFailure('Area fill launch error: ' + err.message);
+        });
+        proc.on('close', function (code) {
+          if (code === 0 && fs.existsSync(outputFile)) {
+            var doReplace = elChkFillReplace ? !!elChkFillReplace.checked : false;
+            if (doReplace) {
+              handleReplaceSuccess(outputFile, res);
+            } else {
+              handleSuccess(outputFile, res, 'Area Fill');
+            }
+          } else {
+            handleFailure('Area fill failed (Exit code ' + code + '):\n' + logAcc);
+          }
+        });
+      });
+    });
+  }
+
+  function handleReplaceSuccess(outputPng, layerRes) {
+    updateProgress(95, 'Replacing layer footage in AE...');
+    var layerIndex = layerRes.index || 1;
+    var sanitizedPng = outputPng.replace(/\\/g, '/');
+    var jsxCall = 'kaycee_replaceLayerFootage(' + JSON.stringify(sanitizedPng) + ', ' + layerIndex + ')';
+
+    reloadMainJSX(function () {
+      window.runJSX(jsxCall, function (rawRes) {
+        try {
+          var res = JSON.parse(rawRes);
+          if (res && res.ok) {
+            updateProgress(100, res.replaced ? 'Layer Replaced (Rig Preserved)! 🎉' : 'Area Filled & Imported! 🎉');
+            if (window.KayceeNotify) window.KayceeNotify.playDone();
+          } else {
+            handleFailure('Failed to replace footage: ' + (res ? res.error : rawRes));
+          }
+        } catch (e) {
+          handleFailure('Response error from AE: ' + rawRes);
+        }
+        resetProcessingState();
+      });
+    });
+  }
+
   function resetProcessingState() {
     isProcessing = false;
     if (elBtnRemove) {
       elBtnRemove.disabled = false;
       elBtnRemove.classList.remove('processing');
-      if (elBtnText) elBtnText.textContent = 'Remove Background & Import';
+      syncCutoutButtonLabel();
+    }
+    if (elBtnBrushMode) elBtnBrushMode.disabled = false;
+    if (elBtnFillMask) {
+      elBtnFillMask.disabled = false;
+      if (elBtnFillMaskText) elBtnFillMaskText.textContent = 'Fill Area';
     }
   }
 

@@ -126,6 +126,34 @@ def _has_whisper_model(model_name):
     return False
 
 
+def _has_seethrough_models():
+    bases = [
+        r"D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI\ComfyUI\models\SeeThrough",
+        r"D:\Comfy-Desktop\ComfyUI-Shared\models\SeeThrough",
+    ]
+    has_ld = False
+    has_dp = False
+    for b in bases:
+        if not os.path.isdir(b):
+            continue
+        if os.path.isfile(os.path.join(b, "seethroughv0.0.2_layerdiff3d", "model_index.json")):
+            has_ld = True
+        if os.path.isfile(os.path.join(b, "seethroughv0.0.1_marigold", "model_index.json")):
+            has_dp = True
+    return has_ld and has_dp
+
+
+def _has_sam2_large():
+    candidates = [
+        os.path.join(os.path.expanduser("~"), ".cache", "kaycee_models", "sam2.1_l.pt"),
+        r"D:\Comfy-Desktop\ComfyUI-Shared\models\sam2\sam2.1_l.pt",
+        r"D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI\ComfyUI\models\sam2\sam2.1_l.pt",
+    ]
+    return _has_mod("ultralytics") and any(
+        os.path.isfile(p) and os.path.getsize(p) > 200 * 1024 * 1024 for p in candidates
+    )
+
+
 def main():
     torch_ver = _pkg_ver("torch")
     ort_gpu_ver = _pkg_ver("onnxruntime-gpu")
@@ -145,6 +173,7 @@ def main():
     pkg_audio = _has_mod("audio_separator") and (has_torch or has_ort)
     pkg_bg = _has_mod("rembg") and has_ort and _has_mod("PIL")
     pkg_caption = _has_mod("faster_whisper") and _has_mod("ctranslate2")
+    has_seethrough = _has_seethrough_models()
 
     models = {
         "audioFast": _has_audio_model("UVR-MDX-NET-Voc_FT.onnx"),
@@ -153,6 +182,8 @@ def main():
         "bgStudio": _has_rembg_model("birefnet-general"),
         "captionFast": _has_whisper_model("small"),
         "captionStudio": _has_whisper_model("large-v3-turbo"),
+        "rigSeeThrough": has_seethrough,
+        "rigSam2": _has_sam2_large(),
     }
 
     payload = {
@@ -166,6 +197,7 @@ def main():
             "audio": pkg_audio,
             "bg": pkg_bg,
             "caption": pkg_caption,
+            "rig": has_seethrough,
             "torchCuda": cuda_torch,
             "ortGpu": bool(ort_gpu_ver),
             "cublas12": cuda_ct2,
@@ -175,6 +207,7 @@ def main():
             "audio": pkg_audio and has_ffmpeg and (models["audioFast"] or models["audioStudio"]),
             "bg": pkg_bg and (models["bgFast"] or models["bgStudio"]),
             "caption": pkg_caption and has_ffmpeg and (models["captionFast"] or models["captionStudio"]),
+            "rig": has_seethrough,
         },
     }
     print(json.dumps(payload))

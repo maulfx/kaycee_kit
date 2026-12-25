@@ -88,7 +88,7 @@ try {
 
 if ($nvidiaGpu) {
     Write-Host "NVIDIA GPU detected ($nvidiaGpu) - configuring GPU + CPU hybrid acceleration..." -ForegroundColor Green
-    & $pythonExe -m pip install "audio-separator" "rembg" "faster-whisper" "static-ffmpeg"
+    & $pythonExe -m pip install "audio-separator" "rembg" "faster-whisper" "static-ffmpeg" "ultralytics"
     & $pythonExe -m pip uninstall -y onnxruntime 2>$null | Out-Null
     & $pythonExe -m pip install "onnxruntime-gpu[cuda,cudnn]" "nvidia-cublas-cu12"
     Write-Host "Installing PyTorch with CUDA support..." -ForegroundColor Cyan
@@ -99,7 +99,7 @@ if ($nvidiaGpu) {
     }
 } else {
     Write-Host "No NVIDIA GPU detected - installing standard CPU packages..." -ForegroundColor Yellow
-    & $pythonExe -m pip install "audio-separator" "rembg" "faster-whisper" "onnxruntime" "static-ffmpeg"
+    & $pythonExe -m pip install "audio-separator" "rembg" "faster-whisper" "onnxruntime" "static-ffmpeg" "ultralytics"
 }
 
 # ----------------------------------------------------
@@ -149,6 +149,13 @@ try {
     & $pythonExe -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
 } catch {
     Write-Host "Auto Caption model pre-download warning: will download on first run."
+}
+
+try {
+    Write-Host "Pre-downloading SAM 2.1 Large (~450 MB) for Lazer-Parts-grade precision Rig cutting..."
+    & $pythonExe -c "import os; from ultralytics import settings; from ultralytics.utils.downloads import attempt_download_asset; d = os.path.join(os.path.expanduser('~'), '.cache', 'kaycee_models'); os.makedirs(d, exist_ok=True); os.environ['YOLO_CONFIG_DIR'] = os.path.join(d, 'ultralytics'); settings.update({'weights_dir': d}); attempt_download_asset('sam2.1_l.pt', dir=d)"
+} catch {
+    Write-Host "SAM 2.1 Large pre-download warning: will download on first run."
 }
 
 Write-Host "`nVerifying engine..."

@@ -5,11 +5,11 @@
 'use strict';
 
 // Detect Node.js environment in CEP
-var nodeRequire   = (typeof window.require === 'function') ? window.require : null;
+var nodeRequire = (typeof window.require === 'function') ? window.require : null;
 var child_process = nodeRequire ? nodeRequire('child_process') : null;
-var fs            = nodeRequire ? nodeRequire('fs') : null;
-var path          = nodeRequire ? nodeRequire('path') : null;
-var os            = nodeRequire ? nodeRequire('os') : null;
+var fs = nodeRequire ? nodeRequire('fs') : null;
+var path = nodeRequire ? nodeRequire('path') : null;
+var os = nodeRequire ? nodeRequire('os') : null;
 
 // ── CSInterface ──────────────────────────────────────────────
 var csInterface = new CSInterface();
@@ -105,15 +105,15 @@ function savePrecompPrefix(val) {
   try {
     if (clean.length > 0) localStorage.setItem(STORAGE_KEY_PRECOMP_PREFIX, clean);
     else localStorage.removeItem(STORAGE_KEY_PRECOMP_PREFIX);
-  } catch (e) {}
+  } catch (e) { }
   updatePrecompButtonTooltip();
   return clean;
 }
 
 function initPrecompModal() {
   updatePrecompButtonTooltip();
-  var modal    = btn('precomp-modal');
-  var input    = btn('modal-precomp-input');
+  var modal = btn('precomp-modal');
+  var input = btn('modal-precomp-input');
   var btnClose = btn('btn-precomp-modal-close');
   var btnReset = btn('btn-precomp-modal-reset');
   var btnApply = btn('btn-precomp-modal-apply');
@@ -165,7 +165,7 @@ onBtn('btn-precomp', function (e) {
     openPrecompModal(e.shiftKey);
     return;
   }
-  var shift  = e.shiftKey ? 'true' : 'false';
+  var shift = e.shiftKey ? 'true' : 'false';
   var prefix = getSavedPrecompPrefix();
   runJSX('kaycee_preComp(' + shift + ', ' + JSON.stringify(prefix) + ')', parseResult);
 });
@@ -221,24 +221,24 @@ function loadUiState() {
     if (typeof parsed.anchorId === 'string' && parsed.anchorId) {
       uiState.anchorId = parsed.anchorId;
     }
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function saveUiState() {
   try {
     localStorage.setItem(UI_STATE_KEY, JSON.stringify(uiState));
-  } catch (e) {}
+  } catch (e) { }
 }
 
 loadUiState();
 
 // ── Opacity Sync (Input + Slider + Preset Chips + AE Apply) ──
-var opacityInput  = btn('opacity-input');
+var opacityInput = btn('opacity-input');
 var opacitySlider = btn('opacity-slider');
 
 function syncOpacityUI(val, skipPersist) {
   var num = Math.max(0, Math.min(100, Math.round(parseFloat(val) || 0)));
-  if (opacityInput)  opacityInput.value = num;
+  if (opacityInput) opacityInput.value = num;
   if (opacitySlider) {
     opacitySlider.value = num;
     updateSliderFill(opacitySlider);
@@ -317,9 +317,9 @@ function applyDpadSelectionUI(id, skipPersist) {
   if (clicked) clicked.classList.add('center', 'active-clear');
 
   var badge = btn('anchor-status-badge');
-  var stat  = btn('comp-status-anchor');
+  var stat = btn('comp-status-anchor');
   if (badge) badge.textContent = entry.label;
-  if (stat)  stat.textContent  = entry.label;
+  if (stat) stat.textContent = entry.label;
 
   uiState.anchorId = safeId;
   if (!skipPersist) saveUiState();
@@ -343,15 +343,15 @@ onBtn('btn-quick-wrap-badge', openSettings);
 
 // ── Settings / Preferences Panel State ───────────────────────
 var settingsPanel = btn('settings-panel');
-var bgLayer       = btn('bg-layer');
-var bgOverlay     = btn('bg-overlay');
+var bgLayer = btn('bg-layer');
+var bgOverlay = btn('bg-overlay');
 
 var DEFAULT_WALLPAPER_SRC = 'assets/Anime_Sky.png';
-var DEFAULT_MASCOT_SRC    = 'assets/Columbina.png';
-var DEFAULT_MASCOT_NAME   = 'Columbina.png';
+var DEFAULT_MASCOT_SRC = 'assets/Columbina.png';
+var DEFAULT_MASCOT_NAME = 'Columbina.png';
 
 var pendingFileDataURL = null;
-var pendingFileType    = null; // 'image' | 'video' | 'cleared' | null (default sky)
+var pendingFileType = null; // 'image' | 'video' | 'cleared' | null (default sky)
 
 var mascotState = {
   enabled: true,
@@ -387,10 +387,10 @@ document.addEventListener('keydown', function (e) {
 });
 
 // ── IndexedDB Persistence ────────────────────────────────────
-var DB_NAME    = 'kaycee_db';
+var DB_NAME = 'kaycee_db';
 var DB_VERSION = 1;
 var STORE_NAME = 'bg_store';
-var db         = null;
+var db = null;
 
 function openDB(onReady, onError) {
   if (db) { onReady(db); return; }
@@ -402,7 +402,7 @@ function openDB(onReady, onError) {
     }
   };
   req.onsuccess = function (e) { db = e.target.result; onReady(db); };
-  req.onerror   = function (e) {
+  req.onerror = function (e) {
     console.warn('[Kaycee] IndexedDB error:', e.target.error);
     if (typeof onError === 'function') onError(e.target.error);
   };
@@ -413,7 +413,7 @@ function dbPut(key, value, onDone) {
     var tx = database.transaction(STORE_NAME, 'readwrite');
     var req = tx.objectStore(STORE_NAME).put(value, key);
     req.onsuccess = function () { if (typeof onDone === 'function') onDone(true); };
-    req.onerror   = function () { if (typeof onDone === 'function') onDone(false); };
+    req.onerror = function () { if (typeof onDone === 'function') onDone(false); };
   });
 }
 
@@ -422,7 +422,7 @@ function dbGet(key, cb) {
     var tx = database.transaction(STORE_NAME, 'readonly');
     var req = tx.objectStore(STORE_NAME).get(key);
     req.onsuccess = function (e) { cb(e.target.result); };
-    req.onerror   = function () { cb(undefined); };
+    req.onerror = function () { cb(undefined); };
   }, function () { cb(undefined); });
 }
 
@@ -445,9 +445,9 @@ function updateBgFileInfo(name, type) {
   var iconEl = btn('bg-file-icon');
   if (nameEl) nameEl.textContent = name || 'Anime_Sky.png';
   if (iconEl) {
-    if (type === 'video')        iconEl.textContent = '🎬';
+    if (type === 'video') iconEl.textContent = '🎬';
     else if (type === 'cleared') iconEl.textContent = '✨';
-    else                         iconEl.textContent = '🖼️';
+    else iconEl.textContent = '🖼️';
   }
 }
 
@@ -472,7 +472,7 @@ if (bgFileInput) {
 
 onBtn('btn-clear-bg', function () {
   pendingFileDataURL = null;
-  pendingFileType    = 'cleared';
+  pendingFileType = 'cleared';
   bgDbReady = true;
   if (bgFileInput) bgFileInput.value = '';
   updateBgFileInfo('Sky Gradient (Cleared)', 'cleared');
@@ -489,7 +489,7 @@ function applyBackground() {
   }
   bgLayer.classList.remove('has-image');
   bgLayer.style.backgroundImage = '';
-  bgLayer.style.background      = '';
+  bgLayer.style.background = '';
 
   if (pendingFileType === 'cleared') {
     return; // Uses clean --bg-sky gradient
@@ -498,16 +498,16 @@ function applyBackground() {
   if (pendingFileType === 'video' && pendingFileDataURL) {
     bgLayer.style.background = '#0d1528';
     var video = document.createElement('video');
-    video.src         = pendingFileDataURL;
-    video.autoplay    = true;
-    video.loop        = true;
-    video.muted       = true;
+    video.src = pendingFileDataURL;
+    video.autoplay = true;
+    video.loop = true;
+    video.muted = true;
     video.playsInline = true;
     bgLayer.appendChild(video);
     video.load();
     video.play().catch(function () {
       document.addEventListener('click', function retry() {
-        video.play().catch(function () {});
+        video.play().catch(function () { });
         document.removeEventListener('click', retry);
       }, { once: true });
     });
@@ -519,10 +519,10 @@ function applyBackground() {
     : DEFAULT_WALLPAPER_SRC;
 
   bgLayer.classList.add('has-image');
-  bgLayer.style.backgroundImage    = 'url("' + srcUrl + '")';
-  bgLayer.style.backgroundSize     = 'cover';
+  bgLayer.style.backgroundImage = 'url("' + srcUrl + '")';
+  bgLayer.style.backgroundSize = 'cover';
   bgLayer.style.backgroundPosition = 'center';
-  bgLayer.style.backgroundRepeat   = 'no-repeat';
+  bgLayer.style.backgroundRepeat = 'no-repeat';
 }
 
 // ── Mascot PNG Silhouette Analysis, Dominant Shadow & Tight Wrap
@@ -537,7 +537,7 @@ function extractMascotContourAndColor(imgEl) {
   var sampleH = Math.max(20, Math.round(sampleW * (nh / nw)));
 
   var canvas = document.createElement('canvas');
-  canvas.width  = sampleW;
+  canvas.width = sampleW;
   canvas.height = sampleH;
   var ctx = canvas.getContext('2d');
 
@@ -560,7 +560,7 @@ function extractMascotContourAndColor(imgEl) {
 
     var maxc = Math.max(r, g, b) / 255;
     var minc = Math.min(r, g, b) / 255;
-    var sat  = maxc > 0 ? (maxc - minc) / maxc : 0;
+    var sat = maxc > 0 ? (maxc - minc) / maxc : 0;
 
     if (sat > 0.22 && maxc > 0.18 && maxc < 0.92) {
       vividSamples.push([r, g, b]);
@@ -589,7 +589,7 @@ function extractMascotContourAndColor(imgEl) {
 
   // 2. 20-band horizontal silhouette left/right contours
   var bands = 20;
-  var leftFrac  = [];
+  var leftFrac = [];
   var rightFrac = [];
 
   for (var band = 0; band < bands; band++) {
@@ -613,19 +613,19 @@ function extractMascotContourAndColor(imgEl) {
   }
 
   cachedContour = {
-    leftFrac:  leftFrac,
+    leftFrac: leftFrac,
     rightFrac: rightFrac,
-    aspect:    nw / nh
+    aspect: nw / nh
   };
 
   applyTightWrapLayout();
 }
 
 function getSilhouetteSpanInY(contour, mascotTop, mascotH, mascotLeft, mascotW, yStart, yEnd) {
-  var minLeft  = mascotLeft + mascotW * 0.25;
+  var minLeft = mascotLeft + mascotW * 0.25;
   var maxRight = mascotLeft + mascotW * 0.75;
-  var bands    = contour.leftFrac.length;
-  var anyHit   = false;
+  var bands = contour.leftFrac.length;
+  var anyHit = false;
 
   for (var i = 0; i < bands; i++) {
     var bTop = mascotTop + (i * mascotH) / bands;
@@ -634,11 +634,11 @@ function getSilhouetteSpanInY(contour, mascotTop, mascotH, mascotLeft, mascotW, 
       var lx = mascotLeft + contour.leftFrac[i] * mascotW;
       var rx = mascotLeft + contour.rightFrac[i] * mascotW;
       if (!anyHit) {
-        minLeft  = lx;
+        minLeft = lx;
         maxRight = rx;
-        anyHit   = true;
+        anyHit = true;
       } else {
-        if (lx < minLeft)  minLeft  = lx;
+        if (lx < minLeft) minLeft = lx;
         if (rx > maxRight) maxRight = rx;
       }
     }
@@ -647,7 +647,7 @@ function getSilhouetteSpanInY(contour, mascotTop, mascotH, mascotLeft, mascotW, 
 }
 
 function applyTightWrapLayout() {
-  var vw = window.innerWidth  || 620;
+  var vw = window.innerWidth || 620;
   var vh = window.innerHeight || 520;
   var root = document.documentElement;
 
@@ -666,34 +666,34 @@ function applyTightWrapLayout() {
   }
 
   // Fit mascot proportionally in viewport height (~73.5% height -> 382px at H=520)
-  var aspect   = (cachedContour && cachedContour.aspect) ? cachedContour.aspect : 0.6494;
-  var mascotH  = Math.round(vh * 0.735);
-  var mascotW  = Math.round(mascotH * aspect);
+  var aspect = (cachedContour && cachedContour.aspect) ? cachedContour.aspect : 0.6494;
+  var mascotH = Math.round(vh * 0.735);
+  var mascotW = Math.round(mascotH * aspect);
   var scaleFac = (mascotState.scale || 100) / 100;
 
   // Shift mascot slightly right of center so left controls have generous room
   var effW = mascotW * scaleFac;
   var effH = mascotH * scaleFac;
-  var mascotTop  = vh - effH;
+  var mascotTop = vh - effH;
   var mascotLeft = Math.round((vw - mascotW) * 0.527);
-  var effLeft    = Math.round(mascotLeft - (effW - mascotW) * 0.5);
+  var effLeft = Math.round(mascotLeft - (effW - mascotW) * 0.5);
 
-  root.style.setProperty('--mascot-left',   mascotLeft + 'px');
-  root.style.setProperty('--mascot-width',  mascotW + 'px');
+  root.style.setProperty('--mascot-left', mascotLeft + 'px');
+  root.style.setProperty('--mascot-width', mascotW + 'px');
   root.style.setProperty('--mascot-height', mascotH + 'px');
 
   if (!cachedContour) return;
 
   // Shell horizontal inner boundaries: padding 12px each side (no outer inset anymore)
-  var leftEdgeX   = 12;
-  var rightEdgeX  = vw - 12;
-  var gutter      = -6; // Negative gutter merges card borders smoothly right under mascot contour
+  var leftEdgeX = 12;
+  var rightEdgeX = vw - 12;
+  var gutter = -6; // Negative gutter merges card borders smoothly right under mascot contour
   var maxCorridor = Math.floor((vw - 44) * 0.45);
 
   // Vertical card bands mapped cleanly across viewport height
   var rRatio = vh / 520;
   var leftBands = [
-    { key: '--tight-l1', y0: 52 * rRatio,  y1: 112 * rRatio, minW: 180 },
+    { key: '--tight-l1', y0: 52 * rRatio, y1: 112 * rRatio, minW: 180 },
     { key: '--tight-l2', y0: 114 * rRatio, y1: 210 * rRatio, minW: 175 },
     { key: '--tight-l3', y0: 216 * rRatio, y1: 310 * rRatio, minW: 180 },
     { key: '--tight-l4', y0: 314 * rRatio, y1: 422 * rRatio, minW: 170 },
@@ -708,7 +708,7 @@ function applyTightWrapLayout() {
   });
 
   var rightBands = [
-    { key: '--tight-r1', y0: 52 * rRatio,  y1: 194 * rRatio, minW: 180 },
+    { key: '--tight-r1', y0: 52 * rRatio, y1: 194 * rRatio, minW: 180 },
     { key: '--tight-r2', y0: 200 * rRatio, y1: 278 * rRatio, minW: 165 },
     { key: '--tight-r3', y0: 284 * rRatio, y1: 382 * rRatio, minW: 145 },
     { key: '--tight-r4', y0: 388 * rRatio, y1: 452 * rRatio, minW: 145 }
@@ -723,24 +723,24 @@ function applyTightWrapLayout() {
 }
 
 function updateMascotUI() {
-  var imgEl   = btn('mascot-img');
+  var imgEl = btn('mascot-img');
   var thumbEl = btn('char-thumb');
-  var nameEl  = btn('char-file-name');
+  var nameEl = btn('char-file-name');
 
   var src = mascotState.dataURL || DEFAULT_MASCOT_SRC;
   if (imgEl && imgEl.getAttribute('src') !== src) {
     imgEl.src = src;
   }
   if (thumbEl) thumbEl.src = src;
-  if (nameEl)  nameEl.textContent = mascotState.enabled ? (mascotState.name || DEFAULT_MASCOT_NAME) : 'Off';
+  if (nameEl) nameEl.textContent = mascotState.enabled ? (mascotState.name || DEFAULT_MASCOT_NAME) : 'Off';
 
   var root = document.documentElement;
-  root.style.setProperty('--mascot-scale',   (mascotState.scale / 100).toFixed(2));
+  root.style.setProperty('--mascot-scale', (mascotState.scale / 100).toFixed(2));
   root.style.setProperty('--mascot-opacity', (mascotState.opacity / 100).toFixed(2));
 
-  var elScaleVal   = btn('val-mascot-scale');
+  var elScaleVal = btn('val-mascot-scale');
   var elOpacityVal = btn('val-mascot-opacity');
-  if (elScaleVal)   elScaleVal.textContent   = mascotState.scale + '%';
+  if (elScaleVal) elScaleVal.textContent = mascotState.scale + '%';
   if (elOpacityVal) elOpacityVal.textContent = mascotState.opacity + '%';
   // Sync sliders if present
   var slS = document.getElementById('slider-mascot-scale');
@@ -748,7 +748,7 @@ function updateMascotUI() {
   if (slS) { slS.value = mascotState.scale; updateSliderFill(slS); }
   if (slO) { slO.value = mascotState.opacity; updateSliderFill(slO); }
 
-  var btnTight  = btn('btn-wrap-tight');
+  var btnTight = btn('btn-wrap-tight');
   var btnBehind = btn('btn-wrap-behind');
   var badgeWrap = btn('prefs-wrap-badge');
   var btnClearChar = btn('btn-clear-char');
@@ -784,14 +784,14 @@ function updateMascotUI() {
     ? (mascotState.wrapMode === 'tight' ? 'Tight ✓' : 'Behind ✓')
     : 'Off';
 
-  ['quick-wrap-label', 'audio-wrap-label', 'bg-wrap-label', 'cap-wrap-label'].forEach(function (id) {
+  ['quick-wrap-label', 'audio-wrap-label', 'bg-wrap-label', 'cap-wrap-label', 'rig-wrap-label'].forEach(function (id) {
     var el = btn(id);
     if (el) el.textContent = badgeText;
   });
 
   var baseName = (mascotState.name || DEFAULT_MASCOT_NAME).replace(/\.[^.]+$/, '');
   var capText = mascotState.enabled ? (baseName + ' · Active') : 'Hidden';
-  ['quick-mascot-name', 'audio-mascot-name', 'bg-mascot-name', 'cap-mascot-name'].forEach(function (id) {
+  ['quick-mascot-name', 'audio-mascot-name', 'bg-mascot-name', 'cap-mascot-name', 'rig-mascot-name'].forEach(function (id) {
     var el = btn(id);
     if (el) el.textContent = capText;
   });
@@ -826,7 +826,7 @@ if (charFileInput) {
     reader.onload = function (ev) {
       mascotState.enabled = true;
       mascotState.dataURL = ev.target.result;
-      mascotState.name    = file.name;
+      mascotState.name = file.name;
       charDbReady = true;
       updateMascotUI();
       saveSettings();
@@ -842,14 +842,14 @@ onBtn('btn-clear-char', function () {
 });
 
 onBtn('btn-wrap-tight', function () {
-  mascotState.enabled  = true;
+  mascotState.enabled = true;
   mascotState.wrapMode = 'tight';
   updateMascotUI();
   saveSettings();
 });
 
 onBtn('btn-wrap-behind', function () {
-  mascotState.enabled  = true;
+  mascotState.enabled = true;
   mascotState.wrapMode = 'behind';
   updateMascotUI();
   saveSettings();
@@ -873,7 +873,7 @@ onBtn('btn-mascot-opacity', function () {
 
 // -- Mascot Scale / Opacity Sliders --
 (function () {
-  var sliderScale   = document.getElementById('slider-mascot-scale');
+  var sliderScale = document.getElementById('slider-mascot-scale');
   var sliderOpacity = document.getElementById('slider-mascot-opacity');
 
   if (sliderScale) {
@@ -902,23 +902,23 @@ onBtn('btn-mascot-opacity', function () {
   }
 }());
 // ── Theme Color, Glow Strength & Frost Sliders ───────────────
-var fontColorInput  = btn('font-color-input');
-var fontColorHex    = btn('font-color-hex');
-var sliderGlow      = btn('slider-glow-strength');
-var valGlow         = btn('val-glow-strength');
-var sliderBlur      = btn('slider-blur');
-var valBlur         = btn('val-blur');
-var sliderOverlay   = btn('slider-overlay');
-var valOverlay      = btn('val-overlay');
-var sliderBtnBlur   = btn('slider-btn-blur');
-var valBtnBlur      = btn('val-btn-blur');
+var fontColorInput = btn('font-color-input');
+var fontColorHex = btn('font-color-hex');
+var sliderGlow = btn('slider-glow-strength');
+var valGlow = btn('val-glow-strength');
+var sliderBlur = btn('slider-blur');
+var valBlur = btn('val-blur');
+var sliderOverlay = btn('slider-overlay');
+var valOverlay = btn('val-overlay');
+var sliderBtnBlur = btn('slider-btn-blur');
+var valBtnBlur = btn('val-btn-blur');
 
-var DEFAULT_FONT_COLOR    = '#1d6ff2';
+var DEFAULT_FONT_COLOR = '#1d6ff2';
 var DEFAULT_GLOW_STRENGTH = 35;
 
 function hexToRgb(hex) {
   var c = (hex || DEFAULT_FONT_COLOR).replace('#', '');
-  if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+  if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
   return {
     r: parseInt(c.substring(0, 2), 16) || 29,
     g: parseInt(c.substring(2, 4), 16) || 111,
@@ -927,14 +927,14 @@ function hexToRgb(hex) {
 }
 
 function applyFontColor(hex) {
-  var rgb    = hexToRgb(hex);
+  var rgb = hexToRgb(hex);
   var rgbStr = rgb.r + ',' + rgb.g + ',' + rgb.b;
   var glow55 = 'rgba(' + rgbStr + ',0.35)';
-  var light  = 'rgb(' + Math.min(255, rgb.r+45) + ',' + Math.min(255, rgb.g+45) + ',' + Math.min(255, rgb.b+45) + ')';
+  var light = 'rgb(' + Math.min(255, rgb.r + 45) + ',' + Math.min(255, rgb.g + 45) + ',' + Math.min(255, rgb.b + 45) + ')';
 
-  document.documentElement.style.setProperty('--accent',       hex);
-  document.documentElement.style.setProperty('--accent-rgb',   rgbStr);
-  document.documentElement.style.setProperty('--accent-glow',  glow55);
+  document.documentElement.style.setProperty('--accent', hex);
+  document.documentElement.style.setProperty('--accent-rgb', rgbStr);
+  document.documentElement.style.setProperty('--accent-glow', glow55);
   document.documentElement.style.setProperty('--accent-light', light);
   if (fontColorHex) fontColorHex.textContent = hex.toUpperCase() + ' · Pick';
 }
@@ -1031,9 +1031,276 @@ if (sliderBtnBlur) {
   });
 }
 
+// ── Notification Sound (Crystal Chime via Web Audio API) ────
+var notifySoundState = {
+  enabled: true,
+  volume: 70
+};
+var notifyAudioCtx = null;
+
+function playCrystalChime(forcePreview) {
+  if (!forcePreview && !notifySoundState.enabled) return;
+  try {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!notifyAudioCtx) notifyAudioCtx = new AudioCtx();
+    if (notifyAudioCtx.state === 'suspended') {
+      notifyAudioCtx.resume().catch(function () {});
+    }
+    var vol = Math.max(0.05, Math.min(1, (parseInt(notifySoundState.volume, 10) || 70) / 100));
+    var c = notifyAudioCtx;
+    function tone(freq, gainAmt, dur, delay) {
+      var now = c.currentTime + delay;
+      var osc = c.createOscillator();
+      var g = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(Math.max(0.0001, gainAmt * vol), now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+    tone(1046.5,  0.24, 0.42, 0.00);
+    tone(2093.0,  0.07, 0.28, 0.00);
+    tone(1567.98, 0.26, 0.60, 0.11);
+    tone(3135.96, 0.06, 0.38, 0.11);
+  } catch (e) {}
+}
+
+window.KayceeNotify = {
+  playDone: function (forcePreview) { playCrystalChime(!!forcePreview); }
+};
+
+var chkNotifySound = btn('chk-notify-sound');
+var sliderNotifyVol = btn('slider-notify-volume');
+var valNotifyVol = btn('val-notify-volume');
+
+function syncNotifySoundUI() {
+  if (chkNotifySound) chkNotifySound.checked = !!notifySoundState.enabled;
+  if (sliderNotifyVol) {
+    sliderNotifyVol.value = notifySoundState.volume;
+    updateSliderFill(sliderNotifyVol);
+  }
+  if (valNotifyVol) valNotifyVol.textContent = notifySoundState.volume + '%';
+}
+
+if (chkNotifySound) {
+  chkNotifySound.addEventListener('change', function () {
+    notifySoundState.enabled = !!this.checked;
+    saveSettings(true);
+  });
+}
+
+if (sliderNotifyVol) {
+  sliderNotifyVol.addEventListener('input', function () {
+    notifySoundState.volume = Math.max(10, Math.min(100, parseInt(this.value, 10) || 70));
+    if (valNotifyVol) valNotifyVol.textContent = notifySoundState.volume + '%';
+    updateSliderFill(sliderNotifyVol);
+  });
+  sliderNotifyVol.addEventListener('change', function () {
+    saveSettings(true);
+  });
+  updateSliderFill(sliderNotifyVol);
+}
+
+onBtn('btn-test-notify-sound', function () {
+  playCrystalChime(true);
+});
+
+// ── Gemini Rig QC Config (API key loaded automatically from gitignored config.local.json) ──
+var VISION_PREFS_KEY = 'kaycee_gemini_qc_v1';
+var visionApiState = {
+  enabled: true,
+  provider: 'gemini',
+  model: 'gemini-2.5-flash',
+  apiKey: ''
+};
+
+var chkVisionEnabled = btn('chk-vision-enabled');
+var selVisionModel   = btn('sel-vision-model');
+var badgeVisionApi   = btn('vision-api-badge');
+var btnVisionTest    = btn('btn-vision-test');
+
+function readLocalConfigFile() {
+  if (!fs || !path) return null;
+  try {
+    var currentDir = window.location.pathname;
+    if (process.platform === 'win32' && currentDir.startsWith('/')) {
+      currentDir = currentDir.substring(1);
+    }
+    var panelRoot = path.dirname(decodeURIComponent(currentDir));
+    var cfgPath = path.join(panelRoot, 'config.local.json');
+    if (!fs.existsSync(cfgPath)) return null;
+    var parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    return (parsed && typeof parsed === 'object') ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function loadVisionApiConfig() {
+  var localCfg = readLocalConfigFile();
+  var fileVision = (localCfg && localCfg.visionApi && typeof localCfg.visionApi === 'object') ? localCfg.visionApi : null;
+
+  visionApiState.provider = 'gemini';
+  visionApiState.apiKey   = (fileVision && fileVision.apiKey) ? String(fileVision.apiKey).trim() : '';
+  visionApiState.model    = (fileVision && fileVision.model) ? String(fileVision.model).trim() : 'gemini-2.5-flash';
+  visionApiState.enabled  = !!visionApiState.apiKey;
+
+  try {
+    var raw = localStorage.getItem(VISION_PREFS_KEY);
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        if (typeof p.enabled === 'boolean') visionApiState.enabled = p.enabled;
+        if (typeof p.model === 'string' && p.model.trim()) visionApiState.model = p.model.trim();
+      }
+    }
+  } catch (e) {}
+
+  syncVisionApiUI();
+}
+
+function saveVisionApiConfig() {
+  try {
+    localStorage.setItem(VISION_PREFS_KEY, JSON.stringify({
+      enabled: !!visionApiState.enabled,
+      model: visionApiState.model || 'gemini-2.5-flash'
+    }));
+  } catch (e) {}
+}
+
+function syncVisionApiUI() {
+  if (chkVisionEnabled) chkVisionEnabled.checked = !!visionApiState.enabled;
+  if (selVisionModel) {
+    var matched = false;
+    for (var i = 0; i < selVisionModel.options.length; i++) {
+      if (selVisionModel.options[i].value === visionApiState.model) {
+        selVisionModel.value = visionApiState.model;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched && selVisionModel.options.length > 0) {
+      selVisionModel.selectedIndex = 0;
+      visionApiState.model = selVisionModel.value;
+    }
+  }
+  if (badgeVisionApi) {
+    if (!visionApiState.apiKey) badgeVisionApi.textContent = 'No Key File';
+    else badgeVisionApi.textContent = visionApiState.enabled ? 'Active ✓' : 'Off';
+  }
+}
+
+if (chkVisionEnabled) {
+  chkVisionEnabled.addEventListener('change', function () {
+    visionApiState.enabled = !!this.checked;
+    syncVisionApiUI();
+    saveVisionApiConfig();
+  });
+}
+
+if (selVisionModel) {
+  selVisionModel.addEventListener('change', function () {
+    visionApiState.model = this.value || 'gemini-2.5-flash';
+    saveVisionApiConfig();
+  });
+}
+
+if (btnVisionTest) {
+  btnVisionTest.addEventListener('click', function () {
+    var httpsMod = nodeRequire ? nodeRequire('https') : null;
+    var urlMod = nodeRequire ? nodeRequire('url') : null;
+    if (!httpsMod || !urlMod) {
+      alert('Node.js https module tidak tersedia.');
+      return;
+    }
+    if (!visionApiState.apiKey) {
+      alert('File config.local.json (berisi API Key Gemini) belum ditemukan di folder ekstensi Kaycee-Kit.');
+      return;
+    }
+
+    btnVisionTest.disabled = true;
+    btnVisionTest.textContent = 'Testing...';
+
+    var gModel = visionApiState.model || 'gemini-2.5-flash';
+    var isVertexExpress = visionApiState.apiKey.indexOf('AQ.') === 0;
+    var vertexEp = 'https://aiplatform.googleapis.com/v1/publishers/google/models/' + encodeURIComponent(gModel) + ':generateContent?key=' + encodeURIComponent(visionApiState.apiKey);
+    var studioEp = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(gModel) + ':generateContent?key=' + encodeURIComponent(visionApiState.apiKey);
+    var endpoints = isVertexExpress ? [vertexEp, studioEp] : [studioEp, vertexEp];
+
+    var bodyBuf = Buffer.from(JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }]
+    }), 'utf8');
+
+    function tryEndpoint(idx, lastFailMsg) {
+      if (idx >= endpoints.length) {
+        btnVisionTest.disabled = false;
+        btnVisionTest.textContent = 'Test Gemini';
+        if (badgeVisionApi) badgeVisionApi.textContent = 'Error';
+        alert('Test Gemini gagal:\n' + (lastFailMsg || 'Unknown error'));
+        return;
+      }
+      var parsedUrl = urlMod.parse(endpoints[idx]);
+      var req = httpsMod.request({
+        hostname: parsedUrl.hostname,
+        port: parsedUrl.port || 443,
+        path: parsedUrl.path,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': bodyBuf.length
+        }
+      }, function (res) {
+        var chunks = [];
+        res.on('data', function (c) { chunks.push(c); });
+        res.on('end', function () {
+          var txt = Buffer.concat(chunks).toString('utf8');
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            btnVisionTest.disabled = false;
+            btnVisionTest.textContent = 'Test Gemini';
+            if (badgeVisionApi) badgeVisionApi.textContent = 'Connected ✓';
+            alert('Gemini QC aktif dan siap dipakai! (' + gModel + ')');
+          } else {
+            tryEndpoint(idx + 1, 'HTTP ' + res.statusCode + ': ' + txt.slice(0, 320));
+          }
+        });
+      });
+
+      req.setTimeout(15000, function () {
+        req.abort();
+        tryEndpoint(idx + 1, 'Timeout (>15 detik).');
+      });
+      req.on('error', function (err) {
+        tryEndpoint(idx + 1, err.message);
+      });
+      req.write(bodyBuf);
+      req.end();
+    }
+
+    tryEndpoint(0, '');
+  });
+}
+
+window.KayceeVisionAPI = {
+  getConfig: function () {
+    return {
+      provider: (visionApiState.enabled && visionApiState.apiKey) ? 'gemini' : 'off',
+      model: visionApiState.model || 'gemini-2.5-flash',
+      apiKey: visionApiState.apiKey || '',
+      customUrl: ''
+    };
+  }
+};
+
+loadVisionApiConfig();
+
 // ── Reset All Settings & Save/Apply ──────────────────────────
 onBtn('btn-settings-reset-all', function () {
-  if (sliderBlur)    { sliderBlur.value = 0; if (valBlur) valBlur.textContent = '0px'; updateSliderFill(sliderBlur); }
+  if (sliderBlur) { sliderBlur.value = 0; if (valBlur) valBlur.textContent = '0px'; updateSliderFill(sliderBlur); }
   if (sliderOverlay) { sliderOverlay.value = 6; if (valOverlay) valOverlay.textContent = '6%'; updateSliderFill(sliderOverlay); }
   if (sliderBtnBlur) { sliderBtnBlur.value = 8; if (valBtnBlur) valBtnBlur.textContent = '8px'; updateSliderFill(sliderBtnBlur); }
   document.documentElement.style.setProperty('--blur-amount', '0px');
@@ -1048,18 +1315,18 @@ onBtn('btn-settings-reset-all', function () {
   applyGlowStrength(DEFAULT_GLOW_STRENGTH);
 
   pendingFileDataURL = null;
-  pendingFileType    = null;
+  pendingFileType = null;
   if (bgFileInput) bgFileInput.value = '';
   updateBgFileInfo('Anime_Sky.png', 'image');
   applyBackground();
 
   mascotState = {
-    enabled:  true,
+    enabled: true,
     wrapMode: 'tight',
-    scale:    100,
-    opacity:  100,
-    dataURL:  null,
-    name:     DEFAULT_MASCOT_NAME
+    scale: 100,
+    opacity: 100,
+    dataURL: null,
+    name: DEFAULT_MASCOT_NAME
   };
   if (charFileInput) charFileInput.value = '';
   updateMascotUI();
@@ -1071,6 +1338,9 @@ onBtn('btn-settings-reset-all', function () {
   fpsPresets = JSON.parse(JSON.stringify(DEFAULT_FPS_PRESETS));
   saveFpsPresets();
   renderCompFpsButtons();
+
+  notifySoundState = { enabled: true, volume: 70 };
+  syncNotifySoundUI();
 
   bgDbReady = true;
   charDbReady = true;
@@ -1094,23 +1364,25 @@ function saveSettings(skipDb) {
     try {
       var prevRaw = localStorage.getItem('kaycee_settings');
       if (prevRaw) prev = JSON.parse(prevRaw) || {};
-    } catch (e) {}
+    } catch (e) { }
   }
 
   var settings = {
-    bgFileType:     bgDbReady ? (pendingFileType || null) : (prev.bgFileType !== undefined ? prev.bgFileType : (pendingFileType || null)),
-    blurAmount:     sliderBlur ? sliderBlur.value : '0',
+    bgFileType: bgDbReady ? (pendingFileType || null) : (prev.bgFileType !== undefined ? prev.bgFileType : (pendingFileType || null)),
+    blurAmount: sliderBlur ? sliderBlur.value : '0',
     overlayOpacity: sliderOverlay ? sliderOverlay.value : '6',
-    btnBlur:        sliderBtnBlur ? sliderBtnBlur.value : '8',
-    fontColor:      fontColorInput ? fontColorInput.value : DEFAULT_FONT_COLOR,
-    glowStrength:   sliderGlow ? sliderGlow.value : String(DEFAULT_GLOW_STRENGTH),
-    hasBg:          bgDbReady ? !!pendingFileDataURL : !!prev.hasBg,
-    mascotEnabled:  mascotState.enabled,
+    btnBlur: sliderBtnBlur ? sliderBtnBlur.value : '8',
+    fontColor: fontColorInput ? fontColorInput.value : DEFAULT_FONT_COLOR,
+    glowStrength: sliderGlow ? sliderGlow.value : String(DEFAULT_GLOW_STRENGTH),
+    hasBg: bgDbReady ? !!pendingFileDataURL : !!prev.hasBg,
+    mascotEnabled: mascotState.enabled,
     mascotWrapMode: mascotState.wrapMode,
-    mascotScale:    mascotState.scale,
-    mascotOpacity:  mascotState.opacity,
-    mascotName:     mascotState.name,
-    hasCustomChar:  charDbReady ? !!mascotState.dataURL : !!prev.hasCustomChar
+    mascotScale: mascotState.scale,
+    mascotOpacity: mascotState.opacity,
+    mascotName: mascotState.name,
+    hasCustomChar: charDbReady ? !!mascotState.dataURL : !!prev.hasCustomChar,
+    notifySoundEnabled: !!notifySoundState.enabled,
+    notifySoundVolume: notifySoundState.volume
   };
   try {
     localStorage.setItem('kaycee_settings', JSON.stringify(settings));
@@ -1135,13 +1407,13 @@ function loadSettings() {
   try {
     var raw = localStorage.getItem('kaycee_settings');
     if (raw) settings = JSON.parse(raw);
-  } catch (e) {}
+  } catch (e) { }
 
   var bAmt = settings.blurAmount !== undefined ? settings.blurAmount : '0';
   var oAmt = settings.overlayOpacity !== undefined ? settings.overlayOpacity : '6';
   var cAmt = settings.btnBlur !== undefined ? settings.btnBlur : '8';
 
-  if (sliderBlur)    { sliderBlur.value = bAmt; if (valBlur) valBlur.textContent = bAmt + 'px'; updateSliderFill(sliderBlur); }
+  if (sliderBlur) { sliderBlur.value = bAmt; if (valBlur) valBlur.textContent = bAmt + 'px'; updateSliderFill(sliderBlur); }
   if (sliderOverlay) { sliderOverlay.value = oAmt; if (valOverlay) valOverlay.textContent = oAmt + '%'; updateSliderFill(sliderOverlay); }
   if (sliderBtnBlur) { sliderBtnBlur.value = cAmt; if (valBtnBlur) valBtnBlur.textContent = cAmt + 'px'; updateSliderFill(sliderBtnBlur); }
 
@@ -1159,12 +1431,19 @@ function loadSettings() {
   var glowAmt = settings.glowStrength !== undefined ? settings.glowStrength : DEFAULT_GLOW_STRENGTH;
   applyGlowStrength(glowAmt);
 
+  // Restore Notification Sound preferences
+  notifySoundState.enabled = settings.notifySoundEnabled !== undefined ? !!settings.notifySoundEnabled : true;
+  notifySoundState.volume = (typeof settings.notifySoundVolume === 'number' && !isNaN(settings.notifySoundVolume))
+    ? Math.max(10, Math.min(100, Math.round(settings.notifySoundVolume)))
+    : 70;
+  syncNotifySoundUI();
+
   // Restore Mascot preferences
-  mascotState.enabled  = settings.mascotEnabled !== undefined ? settings.mascotEnabled : true;
+  mascotState.enabled = settings.mascotEnabled !== undefined ? settings.mascotEnabled : true;
   mascotState.wrapMode = settings.mascotWrapMode || 'tight';
-  mascotState.scale    = settings.mascotScale || 100;
-  mascotState.opacity  = settings.mascotOpacity || 100;
-  mascotState.name     = settings.mascotName || DEFAULT_MASCOT_NAME;
+  mascotState.scale = settings.mascotScale || 100;
+  mascotState.opacity = settings.mascotOpacity || 100;
+  mascotState.name = settings.mascotName || DEFAULT_MASCOT_NAME;
   // Sync sliders to restored values
   var slS2 = document.getElementById('slider-mascot-scale');
   var slO2 = document.getElementById('slider-mascot-opacity');
@@ -1192,7 +1471,7 @@ function loadSettings() {
     dbGet('bgFileDataURL', function (dataURL) {
       if (dataURL) {
         pendingFileDataURL = dataURL;
-        pendingFileType    = settings.bgFileType || 'image';
+        pendingFileType = settings.bgFileType || 'image';
         updateBgFileInfo(pendingFileType === 'video' ? 'Saved Video' : 'Custom Wallpaper', pendingFileType);
       } else {
         pendingFileType = null;
@@ -1218,8 +1497,8 @@ function loadSettings() {
 var DEFAULT_COMP_PRESETS = [
   { id: 'p_16_9', name: '16:9', width: 1920, height: 1080 },
   { id: 'p_9_16', name: '9:16', width: 1080, height: 1920 },
-  { id: 'p_1_1',  name: '1:1',  width: 1080, height: 1080 },
-  { id: 'p_4_5',  name: '4:5',  width: 1080, height: 1350 }
+  { id: 'p_1_1', name: '1:1', width: 1080, height: 1080 },
+  { id: 'p_4_5', name: '4:5', width: 1080, height: 1350 }
 ];
 var compPresets = [];
 var activeSizeId = null;
@@ -1229,14 +1508,14 @@ function loadCompPresets() {
   try {
     var raw = localStorage.getItem('kaycee_comp_presets');
     if (raw) compPresets = JSON.parse(raw);
-  } catch (e) {}
+  } catch (e) { }
   if (!Array.isArray(compPresets) || compPresets.length === 0) {
     compPresets = JSON.parse(JSON.stringify(DEFAULT_COMP_PRESETS));
   }
 }
 
 function saveCompPresets() {
-  try { localStorage.setItem('kaycee_comp_presets', JSON.stringify(compPresets)); } catch (e) {}
+  try { localStorage.setItem('kaycee_comp_presets', JSON.stringify(compPresets)); } catch (e) { }
 }
 
 function renderCompPresetButtons() {
@@ -1310,23 +1589,23 @@ function deletePresetByIndex(index) {
 onBtn('btn-toggle-add-preset', function () {
   var drawer = btn('inline-add-preset-box');
   var toggle = btn('btn-toggle-add-preset');
-  var icon   = btn('toggle-preset-icon');
-  var sec    = btn('section-comp-size');
+  var icon = btn('toggle-preset-icon');
+  var sec = btn('section-comp-size');
   if (!drawer) return;
 
   var isCollapsed = drawer.classList.contains('collapsed');
   if (isCollapsed) {
     drawer.classList.remove('collapsed');
     if (toggle) toggle.classList.add('active');
-    if (icon)   icon.textContent = '✕';
-    if (sec)    sec.classList.add('edit-mode');
+    if (icon) icon.textContent = '✕';
+    if (sec) sec.classList.add('edit-mode');
     var nameInput = btn('inline-preset-name');
     if (nameInput) setTimeout(function () { nameInput.focus(); }, 80);
   } else {
     drawer.classList.add('collapsed');
     if (toggle) toggle.classList.remove('active');
-    if (icon)   icon.textContent = '+';
-    if (sec)    sec.classList.remove('edit-mode');
+    if (icon) icon.textContent = '+';
+    if (sec) sec.classList.remove('edit-mode');
   }
 });
 
@@ -1353,11 +1632,11 @@ onBtn('btn-get-current-comp', function () {
 
 onBtn('btn-inline-add-preset', function () {
   var nameInput = btn('inline-preset-name');
-  var wInput    = btn('inline-preset-width');
-  var hInput    = btn('inline-preset-height');
+  var wInput = btn('inline-preset-width');
+  var hInput = btn('inline-preset-height');
   var name = (nameInput.value || '').trim();
-  var w    = parseInt(wInput.value, 10);
-  var h    = parseInt(hInput.value, 10);
+  var w = parseInt(wInput.value, 10);
+  var h = parseInt(hInput.value, 10);
   if (isNaN(w) || w <= 0) { if (wInput) wInput.focus(); return; }
   if (isNaN(h) || h <= 0) { if (hInput) hInput.focus(); return; }
   if (!name) name = w + ':' + h;
@@ -1404,14 +1683,14 @@ function loadFpsPresets() {
   try {
     var raw = localStorage.getItem('kaycee_fps_presets');
     if (raw) fpsPresets = JSON.parse(raw);
-  } catch (e) {}
+  } catch (e) { }
   if (!Array.isArray(fpsPresets) || fpsPresets.length === 0) {
     fpsPresets = JSON.parse(JSON.stringify(DEFAULT_FPS_PRESETS));
   }
 }
 
 function saveFpsPresets() {
-  try { localStorage.setItem('kaycee_fps_presets', JSON.stringify(fpsPresets)); } catch (e) {}
+  try { localStorage.setItem('kaycee_fps_presets', JSON.stringify(fpsPresets)); } catch (e) { }
 }
 
 function renderCompFpsButtons() {
@@ -1486,23 +1765,23 @@ function deleteFpsPresetByIndex(index) {
 onBtn('btn-toggle-add-fps', function () {
   var drawer = btn('inline-add-fps-box');
   var toggle = btn('btn-toggle-add-fps');
-  var icon   = btn('toggle-fps-icon');
-  var sec    = btn('section-comp-fps');
+  var icon = btn('toggle-fps-icon');
+  var sec = btn('section-comp-fps');
   if (!drawer) return;
 
   var isCollapsed = drawer.classList.contains('collapsed');
   if (isCollapsed) {
     drawer.classList.remove('collapsed');
     if (toggle) toggle.classList.add('active');
-    if (icon)   icon.textContent = '✕';
-    if (sec)    sec.classList.add('edit-mode');
+    if (icon) icon.textContent = '✕';
+    if (sec) sec.classList.add('edit-mode');
     var fpsInput = btn('inline-fps-value');
     if (fpsInput) setTimeout(function () { fpsInput.focus(); }, 80);
   } else {
     drawer.classList.add('collapsed');
     if (toggle) toggle.classList.remove('active');
-    if (icon)   icon.textContent = '+';
-    if (sec)    sec.classList.remove('edit-mode');
+    if (icon) icon.textContent = '+';
+    if (sec) sec.classList.remove('edit-mode');
   }
 });
 
@@ -1510,9 +1789,9 @@ onBtn('btn-get-current-fps', function () {
   runJSX('kaycee_getCompFps()', function (res) {
     var obj = parseResult(res);
     if (obj && obj.ok) {
-      var fpsInput  = btn('inline-fps-value');
+      var fpsInput = btn('inline-fps-value');
       var nameInput = btn('inline-fps-name');
-      var fpsVal    = Math.round(obj.frameRate * 1000) / 1000;
+      var fpsVal = Math.round(obj.frameRate * 1000) / 1000;
       if (fpsInput) fpsInput.value = fpsVal;
       if (nameInput && !nameInput.value) {
         if (Math.abs(fpsVal - 23.976) < 0.01) nameInput.value = '23.98';
@@ -1528,9 +1807,9 @@ onBtn('btn-get-current-fps', function () {
 
 onBtn('btn-inline-add-fps', function () {
   var nameInput = btn('inline-fps-name');
-  var valInput  = btn('inline-fps-value');
+  var valInput = btn('inline-fps-value');
   var name = (nameInput.value || '').trim();
-  var val  = parseFloat(valInput.value);
+  var val = parseFloat(valInput.value);
   if (isNaN(val) || val <= 0) { if (valInput) valInput.focus(); return; }
   val = Math.round(val * 1000) / 1000;
   if (!name) name = String(val);
@@ -1563,10 +1842,11 @@ onBtn('btn-restore-fps-defaults', function () {
 
 // ── Top Navbar & Tab Switching + Engine Mirrors ──────────────
 var TAB_SUBTITLES = {
-  'tab-tools':   'ケイシー · AE Toolkit',
-  'tab-audio':   'ケイシー · Audio AI',
-  'tab-bg':      'ケイシー · Bg Remover',
-  'tab-caption': 'ケイシー · Auto Caption'
+  'tab-tools': 'ケイシー · AE Toolkit',
+  'tab-audio': 'ケイシー · Audio AI',
+  'tab-bg': 'ケイシー · Bg Remover',
+  'tab-caption': 'ケイシー · Auto Caption',
+  'tab-rig': 'ケイシー · Layer Rig'
 };
 
 var lastAiLayerSyncAt = 0;
@@ -1591,7 +1871,7 @@ function syncActiveCompStatus(force) {
     if (!obj || !obj.ok) return;
 
     var statSize = btn('comp-status-size');
-    var statFps  = btn('comp-status-fps');
+    var statFps = btn('comp-status-fps');
 
     if (!obj.hasComp) {
       if (statSize && statSize.textContent !== '—') statSize.textContent = '—';
@@ -1611,7 +1891,7 @@ function syncActiveCompStatus(force) {
     var h = parseInt(obj.height, 10);
     var fpsVal = Math.round(parseFloat(obj.frameRate) * 1000) / 1000;
     var sizeText = (!isNaN(w) && !isNaN(h)) ? (w + '×' + h) : '—';
-    var fpsText  = !isNaN(fpsVal) ? (fpsVal + ' fps') : '—';
+    var fpsText = !isNaN(fpsVal) ? (fpsVal + ' fps') : '—';
 
     if (statSize && statSize.textContent !== sizeText) statSize.textContent = sizeText;
     if (statFps && statFps.textContent !== fpsText) statFps.textContent = fpsText;
@@ -1661,6 +1941,8 @@ function syncActiveAiTabLayer(force) {
     window.KayceeBgRemover.detect(null, true);
   } else if (tabId === 'tab-caption' && window.KayceeAutoCaption) {
     window.KayceeAutoCaption.detect(null, true);
+  } else if (tabId === 'tab-rig' && window.KayceeLayerRig) {
+    window.KayceeLayerRig.detect(null, true);
   }
 }
 
@@ -1765,25 +2047,32 @@ function initAiCardMirrors() {
   // Mirror status percent texts dynamically without polling
   if (typeof MutationObserver === 'function') {
     var aPct = btn('audio-status-percent');
-    var aQ   = btn('audio-queue-status');
+    var aQ = btn('audio-queue-status');
     if (aPct && aQ) {
       new MutationObserver(function () {
         aQ.textContent = aPct.textContent;
       }).observe(aPct, { childList: true, characterData: true, subtree: true });
     }
     var bPct = btn('bg-status-percent');
-    var bS   = btn('bg-source-status');
+    var bS = btn('bg-source-status');
     if (bPct && bS) {
       new MutationObserver(function () {
         bS.textContent = bPct.textContent;
       }).observe(bPct, { childList: true, characterData: true, subtree: true });
     }
     var cPct = btn('cap-status-percent');
-    var cS   = btn('cap-source-status');
+    var cS = btn('cap-source-status');
     if (cPct && cS) {
       new MutationObserver(function () {
         cS.textContent = cPct.textContent;
       }).observe(cPct, { childList: true, characterData: true, subtree: true });
+    }
+    var rPct = btn('rig-status-percent');
+    var rS = btn('rig-source-status');
+    if (rPct && rS) {
+      new MutationObserver(function () {
+        rS.textContent = rPct.textContent;
+      }).observe(rPct, { childList: true, characterData: true, subtree: true });
     }
   }
 }
@@ -1800,9 +2089,9 @@ function getDirectorySize(dirPath) {
     for (var i = 0; i < entries.length; i++) {
       var full = path.join(dirPath, entries[i].name);
       if (entries[i].isDirectory()) total += getDirectorySize(full);
-      else { try { total += fs.statSync(full).size; } catch (e) {} }
+      else { try { total += fs.statSync(full).size; } catch (e) { } }
     }
-  } catch (e) {}
+  } catch (e) { }
   return total;
 }
 
@@ -1818,6 +2107,7 @@ function updateCacheStats() {
   var tmp = os.tmpdir();
   var cutoutsSize = getDirectorySize(path.join(tmp, 'kaycee_cutouts'));
   var captionsSize = getDirectorySize(path.join(tmp, 'kaycee_captions'));
+  var rigsSize = getDirectorySize(path.join(tmp, 'kaycee_rigs'));
   var stemsSize = 0;
   try {
     var items = fs.readdirSync(tmp);
@@ -1826,19 +2116,22 @@ function updateCacheStats() {
         stemsSize += getDirectorySize(path.join(tmp, items[i]));
       }
     }
-  } catch (e) {}
+  } catch (e) { }
 
   var cStr = formatBytesReadable(cutoutsSize);
   var sStr = formatBytesReadable(stemsSize);
   var kStr = formatBytesReadable(captionsSize);
+  var rStr = formatBytesReadable(rigsSize);
 
-  if (btn('cache-size-cutouts'))    btn('cache-size-cutouts').textContent    = cStr;
-  if (btn('cache-size-stems'))      btn('cache-size-stems').textContent      = sStr;
-  if (btn('cache-size-captions'))   btn('cache-size-captions').textContent   = kStr;
+  if (btn('cache-size-cutouts')) btn('cache-size-cutouts').textContent = cStr;
+  if (btn('cache-size-stems')) btn('cache-size-stems').textContent = sStr;
+  if (btn('cache-size-captions')) btn('cache-size-captions').textContent = kStr;
+  if (btn('cache-size-rigs')) btn('cache-size-rigs').textContent = rStr;
   if (btn('cache-compact-summary')) btn('cache-compact-summary').textContent = cStr + ' · ' + sStr;
-  if (btn('audio-right-cache'))     btn('audio-right-cache').textContent     = sStr;
-  if (btn('bg-right-cache'))        btn('bg-right-cache').textContent        = cStr;
-  if (btn('cap-right-cache'))       btn('cap-right-cache').textContent       = kStr;
+  if (btn('audio-right-cache')) btn('audio-right-cache').textContent = sStr;
+  if (btn('bg-right-cache')) btn('bg-right-cache').textContent = cStr;
+  if (btn('cap-right-cache')) btn('cap-right-cache').textContent = kStr;
+  if (btn('rig-right-cache')) btn('rig-right-cache').textContent = rStr;
 }
 
 function deleteFolderRecursive(folderPath) {
@@ -1860,17 +2153,25 @@ function clearTempCache() {
   if (fs.existsSync(cutoutsDir)) {
     try {
       fs.readdirSync(cutoutsDir).forEach(function (f) {
-        try { fs.unlinkSync(path.join(cutoutsDir, f)); count++; } catch (e) {}
+        try { fs.unlinkSync(path.join(cutoutsDir, f)); count++; } catch (e) { }
       });
-    } catch (e) {}
+    } catch (e) { }
   }
   var captionsDir = path.join(tmp, 'kaycee_captions');
   if (fs.existsSync(captionsDir)) {
     try {
       fs.readdirSync(captionsDir).forEach(function (f) {
-        try { fs.unlinkSync(path.join(captionsDir, f)); count++; } catch (e) {}
+        try { fs.unlinkSync(path.join(captionsDir, f)); count++; } catch (e) { }
       });
-    } catch (e) {}
+    } catch (e) { }
+  }
+  var rigsDir = path.join(tmp, 'kaycee_rigs');
+  if (fs.existsSync(rigsDir)) {
+    try {
+      if (fs.rmSync) fs.rmSync(rigsDir, { recursive: true, force: true });
+      else deleteFolderRecursive(rigsDir);
+      count++;
+    } catch (e) { }
   }
   try {
     fs.readdirSync(tmp).forEach(function (item) {
@@ -1880,10 +2181,10 @@ function clearTempCache() {
           if (fs.rmSync) fs.rmSync(folder, { recursive: true, force: true });
           else deleteFolderRecursive(folder);
           count++;
-        } catch (e) {}
+        } catch (e) { }
       }
     });
-  } catch (e) {}
+  } catch (e) { }
   updateCacheStats();
   alert('🧹 Cache temporary AI berhasil dibersihkan! (' + count + ' item dihapus)');
 }
@@ -1909,7 +2210,7 @@ function autoCleanOldCache() {
             if (fs.rmSync) fs.rmSync(folder, { recursive: true, force: true });
             else deleteFolderRecursive(folder);
           }
-        } catch (e) {}
+        } catch (e) { }
       }
     });
     var cutoutsDir = path.join(tmp, 'kaycee_cutouts');
@@ -1918,7 +2219,7 @@ function autoCleanOldCache() {
         var cPath = path.join(cutoutsDir, f);
         try {
           if (now - fs.statSync(cPath).mtimeMs > maxAgeMs) fs.unlinkSync(cPath);
-        } catch (e) {}
+        } catch (e) { }
       });
     }
     var captionsDir = path.join(tmp, 'kaycee_captions');
@@ -1927,10 +2228,10 @@ function autoCleanOldCache() {
         var cPath = path.join(captionsDir, f);
         try {
           if (now - fs.statSync(cPath).mtimeMs > maxAgeMs) fs.unlinkSync(cPath);
-        } catch (e) {}
+        } catch (e) { }
       });
     }
-  } catch (e) {}
+  } catch (e) { }
 }
 
 // ── CEF Compositor Recovery & Clean Video Unload ─────────────
@@ -1953,7 +2254,7 @@ window.addEventListener('beforeunload', function () {
       vid.pause();
       vid.removeAttribute('src');
       vid.load();
-    } catch (e) {}
+    } catch (e) { }
   }
 });
 
@@ -1965,10 +2266,11 @@ initAiCardMirrors();
 autoCleanOldCache();
 updateCacheStats();
 
-if (window.KayceeEngineManager)  window.KayceeEngineManager.init();
+if (window.KayceeEngineManager) window.KayceeEngineManager.init();
 if (window.KayceeAudioSeparator) window.KayceeAudioSeparator.init();
-if (window.KayceeBgRemover)      window.KayceeBgRemover.init();
-if (window.KayceeAutoCaption)    window.KayceeAutoCaption.init();
+if (window.KayceeBgRemover) window.KayceeBgRemover.init();
+if (window.KayceeAutoCaption) window.KayceeAutoCaption.init();
+if (window.KayceeLayerRig) window.KayceeLayerRig.init();
 
 if (uiState.activeTab !== 'tab-tools' && window.KayceeEngineManager && typeof window.KayceeEngineManager.ensureChecked === 'function') {
   window.KayceeEngineManager.ensureChecked();
