@@ -934,7 +934,9 @@
       setButtonBusy('Transcribing Audio...');
       updateProgress(8, 'Preparing audio...', true);
 
-      var outDir = path.join(os.tmpdir(), 'kaycee_captions');
+      var outDir = (window.KayceeStorage && window.KayceeStorage.getDir)
+        ? window.KayceeStorage.getDir('captions')
+        : path.join(os.tmpdir(), 'kaycee_captions');
       try {
         if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
       } catch (e) {}

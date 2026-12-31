@@ -2077,7 +2077,295 @@ function initAiCardMirrors() {
   }
 }
 
-// ── AI Cache & Temp Storage Management ───────────────────────
+// ── Permanent Media Storage (Extension cache\ with safe Documents fallback) ──
+var kayceeStorageBaseCache = null;
+var kayceeStorageInExtension = false;
+
+function getKayceePanelRoot() {
+  if (!path) return '';
+  try {
+    var currentDir = window.location.pathname;
+    if (process.platform === 'win32' && currentDir.startsWith('/')) {
+      currentDir = currentDir.substring(1);
+    }
+    return path.dirname(decodeURIComponent(currentDir));
+  } catch (e) {
+    return '';
+  }
+}
+
+function testDirectoryWritable(dirPath) {
+  if (!fs || !path || !dirPath) return false;
+  try {
+    if (!fs.existsSync(dirPath)) {
+      fs.mkdirSync(dirPath, { recursive: true });
+    }
+    var probe = path.join(dirPath, '.kaycee_write_test_' + process.pid);
+    fs.writeFileSync(probe, 'ok', 'utf8');
+    fs.unlinkSync(probe);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function getKayceeStorageBaseDir() {
+  if (kayceeStorageBaseCache) return kayceeStorageBaseCache;
+  if (!fs || !path || !os) return '';
+
+  // 1. Primary: <Extension Folder>\cache (user's preferred location inside AE Kaycee-Kit folder)
+  var panelRoot = getKayceePanelRoot();
+  if (panelRoot) {
+    var extCache = path.join(panelRoot, 'cache');
+    if (testDirectoryWritable(extCache)) {
+      kayceeStorageBaseCache = extCache;
+      kayceeStorageInExtension = true;
+      return extCache;
+    }
+  }
+
+  // 2. Fallback: %USERPROFILE%\Documents\Kaycee-Kit\cache (permanent, safe if Program Files is UAC read-only)
+  var home = (os.homedir && os.homedir()) || process.env.USERPROFILE || process.env.HOME || '';
+  if (home) {
+    var docCache = path.join(home, 'Documents', 'Kaycee-Kit', 'cache');
+    if (testDirectoryWritable(docCache)) {
+      kayceeStorageBaseCache = docCache;
+      kayceeStorageInExtension = false;
+      return docCache;
+    }
+  }
+
+  // 3. Last resort: OS temp
+  var tmpFallback = path.join(os.tmpdir(), 'kaycee_cache');
+  try { if (!fs.existsSync(tmpFallback)) fs.mkdirSync(tmpFallback, { recursive: true }); } catch (e) { }
+  kayceeStorageBaseCache = tmpFallback;
+  kayceeStorageInExtension = false;
+  return tmpFallback;
+}
+
+function getKayceeMediaDir(subFolder) {
+  var base = getKayceeStorageBaseDir();
+  if (!base || !path) return '';
+  var dir = subFolder ? path.join(base, subFolder) : base;
+  try {
+    if (fs && !fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  } catch (e) { }
+  return dir;
+}
+
+window.KayceeStorage = {
+  getPanelRoot: getKayceePanelRoot,
+  getBaseDir: getKayceeStorageBaseDir,
+  getDir: getKayceeMediaDir,
+  isUsingExtensionFolder: function () {
+    getKayceeStorageBaseDir();
+    return kayceeStorageInExtension;
+  }
+};
+
+// ── Snip Screen & Paste Clipboard directly to AE Timeline ────
+var activeSnipProc = null;
+
+function formatSnipTimestamp() {
+  var d = new Date();
+  function pad(n) { return n < 10 ? ('0' + n) : String(n); }
+  return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' +
+    pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+}
+
+function setSnipStatus(text, isBusy) {
+  var hint = btn('snip-status-hint');
+  var btnSnip = btn('btn-snip-screen');
+  var btnPaste = btn('btn-paste-clip');
+  if (hint && text) {
+    hint.textContent = text;
+    hint.title = text;
+  }
+  if (btnSnip) {
+    btnSnip.classList.toggle('snipping-active', !!isBusy);
+    btnSnip.textContent = isBusy ? 'Cancel' : 'Snip';
+  }
+  if (btnPaste) {
+    btnPaste.disabled = !!isBusy;
+  }
+}
+
+function importSnipFileToAE(filePath, sourceTag) {
+  if (!filePath || !fs || !fs.existsSync(filePath)) {
+    setSnipStatus('Snip file missing', false);
+    return;
+  }
+  var cleanPath = filePath.replace(/\\/g, '/');
+  var layerName = path ? path.basename(filePath, path.extname(filePath)) : ('Snip_' + formatSnipTimestamp());
+  var jsxCall = 'kaycee_importSnipImage(' + JSON.stringify(cleanPath) + ', ' + JSON.stringify(layerName) + ')';
+
+  setSnipStatus('Importing to AE...', false);
+  runJSX(jsxCall, function (rawRes) {
+    var res = null;
+    try { res = JSON.parse(rawRes); } catch (e) { }
+    if (res && res.ok) {
+      var dimTxt = (res.width && res.height) ? (' (' + res.width + 'x' + res.height + ')') : '';
+      setSnipStatus((sourceTag === 'snip' ? 'Snipped' : 'Pasted') + ' to AE ✓' + dimTxt, false);
+      if (window.KayceeNotify) window.KayceeNotify.playDone();
+      updateCacheStats();
+      return;
+    }
+
+    // If main.jsx in AE hasn't reloaded the new function yet, hot-reload main.jsx once and retry
+    var errStr = (res && res.error) ? res.error : String(rawRes || '');
+    if (errStr.indexOf('EvalScript error') !== -1 || errStr.indexOf('is not a function') !== -1) {
+      var panelRoot = getKayceePanelRoot();
+      var mainJsx = panelRoot ? path.join(panelRoot, 'jsx', 'main.jsx').replace(/\\/g, '/') : '';
+      if (mainJsx && fs.existsSync(mainJsx)) {
+        runJSX('$.evalFile(' + JSON.stringify(mainJsx) + ')', function () {
+          runJSX(jsxCall, function (retryRaw) {
+            var r2 = null;
+            try { r2 = JSON.parse(retryRaw); } catch (e) { }
+            if (r2 && r2.ok) {
+              setSnipStatus((sourceTag === 'snip' ? 'Snipped' : 'Pasted') + ' to AE ✓', false);
+              if (window.KayceeNotify) window.KayceeNotify.playDone();
+              updateCacheStats();
+            } else {
+              var msg2 = (r2 && r2.error) ? r2.error : 'Open an AE Composition first';
+              setSnipStatus(msg2, false);
+              alert(msg2);
+            }
+          });
+        });
+        return;
+      }
+    }
+
+    var msg = (res && res.error) ? res.error : 'Buka Composition di AE terlebih dahulu.';
+    setSnipStatus(msg, false);
+    alert(msg);
+  });
+}
+
+function runClipboardHelper(mode) {
+  if (!child_process || !fs || !path) {
+    alert('Node.js tidak aktif di panel CEP ini.');
+    return;
+  }
+  if (process.platform !== 'win32') {
+    alert('Snip / Paste clipboard helper saat ini mendukung Windows.');
+    return;
+  }
+
+  // Clicking Snip while already snipping cancels cleanly
+  if (mode === 'snip' && activeSnipProc) {
+    try { activeSnipProc.kill(); } catch (e) { }
+    activeSnipProc = null;
+    setSnipStatus('Snip cancelled', false);
+    return;
+  }
+
+  var psScript = path.join(getKayceePanelRoot(), 'bin', 'clipboard_snip.ps1');
+  if (!fs.existsSync(psScript)) {
+    alert('File bin/clipboard_snip.ps1 belum disalin ke folder ekstensi Kaycee-Kit.');
+    return;
+  }
+
+  var snipsDir = getKayceeMediaDir('snips');
+  var outFile = path.join(snipsDir, (mode === 'snip' ? 'snip_' : 'paste_') + formatSnipTimestamp() + '.png');
+
+  if (mode === 'snip') {
+    setSnipStatus('Drag area on screen...', true);
+  } else {
+    setSnipStatus('Reading clipboard...', false);
+  }
+
+  var proc = child_process.spawn('powershell.exe', [
+    '-NoProfile',
+    '-ExecutionPolicy', 'Bypass',
+    '-STA',
+    '-File', psScript,
+    '-Mode', mode,
+    '-OutFile', outFile,
+    '-TimeoutSec', '45'
+  ], { windowsHide: true });
+
+  if (mode === 'snip') activeSnipProc = proc;
+
+  var outAcc = '';
+  proc.stdout.on('data', function (d) { outAcc += d.toString(); });
+  proc.on('error', function (err) {
+    if (activeSnipProc === proc) activeSnipProc = null;
+    setSnipStatus('Clipboard error', false);
+    alert('Gagal menjalankan clipboard helper: ' + err.message);
+  });
+  proc.on('close', function () {
+    if (activeSnipProc === proc) activeSnipProc = null;
+    var parsed = null;
+    try {
+      var lines = outAcc.trim().split(/\r?\n/);
+      for (var i = lines.length - 1; i >= 0; i--) {
+        var ln = lines[i].trim();
+        if (ln.charAt(0) === '{') {
+          parsed = JSON.parse(ln);
+          break;
+        }
+      }
+    } catch (e) { }
+
+    if (parsed && parsed.ok && parsed.file) {
+      importSnipFileToAE(parsed.file, mode);
+    } else if (parsed && parsed.cancelled) {
+      setSnipStatus('Snip cancelled', false);
+    } else if (parsed && parsed.empty) {
+      setSnipStatus('Clipboard empty (no image)', false);
+    } else {
+      setSnipStatus((parsed && parsed.error) ? parsed.error : 'No image captured', false);
+    }
+  });
+}
+
+function initSnipAndPaste() {
+  onBtn('btn-snip-screen', function () { runClipboardHelper('snip'); });
+  onBtn('btn-paste-clip', function () { runClipboardHelper('paste'); });
+
+  // Instant Ctrl+V paste when panel is focused (ignored while editing text fields)
+  window.addEventListener('paste', function (e) {
+    var active = document.activeElement;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
+      return;
+    }
+    if (!fs || !path) return;
+
+    var items = (e.clipboardData && e.clipboardData.items) ? e.clipboardData.items : null;
+    if (items) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.indexOf('image/') === 0) {
+          var blob = items[i].getAsFile();
+          if (blob) {
+            e.preventDefault();
+            setSnipStatus('Saving clipboard...', false);
+            var reader = new FileReader();
+            reader.onload = function () {
+              try {
+                var snipsDir = getKayceeMediaDir('snips');
+                var outFile = path.join(snipsDir, 'paste_' + formatSnipTimestamp() + '.png');
+                fs.writeFileSync(outFile, Buffer.from(reader.result));
+                importSnipFileToAE(outFile, 'paste');
+              } catch (we) {
+                setSnipStatus('Save failed', false);
+                alert('Gagal menyimpan gambar clipboard: ' + we.message);
+              }
+            };
+            reader.readAsArrayBuffer(blob);
+            return;
+          }
+        }
+      }
+    }
+
+    // Fallback to PowerShell helper (handles Explorer Ctrl+C image files too)
+    e.preventDefault();
+    runClipboardHelper('paste');
+  });
+}
+
+// ── AI Cache & Permanent Media Storage Management ────────────
 onBtn('btn-clear-temp-cache', clearTempCache);
 onBtn('btn-open-temp-folder', openTempFolder);
 
@@ -2104,29 +2392,29 @@ function formatBytesReadable(bytes) {
 
 function updateCacheStats() {
   if (!os || !fs || !path) return;
-  var tmp = os.tmpdir();
-  var cutoutsSize = getDirectorySize(path.join(tmp, 'kaycee_cutouts'));
-  var captionsSize = getDirectorySize(path.join(tmp, 'kaycee_captions'));
-  var rigsSize = getDirectorySize(path.join(tmp, 'kaycee_rigs'));
-  var stemsSize = 0;
-  try {
-    var items = fs.readdirSync(tmp);
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].indexOf('kaycee_stems_') === 0) {
-        stemsSize += getDirectorySize(path.join(tmp, items[i]));
-      }
-    }
-  } catch (e) { }
+  var base = getKayceeStorageBaseDir();
+  var cutoutsSize = getDirectorySize(path.join(base, 'cutouts'));
+  var captionsSize = getDirectorySize(path.join(base, 'captions'));
+  var rigsSize = getDirectorySize(path.join(base, 'rigs'));
+  var stemsSize = getDirectorySize(path.join(base, 'stems'));
+  var snipsSize = getDirectorySize(path.join(base, 'snips'));
 
   var cStr = formatBytesReadable(cutoutsSize);
   var sStr = formatBytesReadable(stemsSize);
   var kStr = formatBytesReadable(captionsSize);
   var rStr = formatBytesReadable(rigsSize);
+  var snStr = formatBytesReadable(snipsSize);
 
   if (btn('cache-size-cutouts')) btn('cache-size-cutouts').textContent = cStr;
   if (btn('cache-size-stems')) btn('cache-size-stems').textContent = sStr;
   if (btn('cache-size-captions')) btn('cache-size-captions').textContent = kStr;
   if (btn('cache-size-rigs')) btn('cache-size-rigs').textContent = rStr;
+  if (btn('cache-size-snips')) btn('cache-size-snips').textContent = snStr;
+  if (btn('cache-storage-path')) {
+    var pathEl = btn('cache-storage-path');
+    pathEl.textContent = kayceeStorageInExtension ? 'Extension ✓' : 'Documents ✓';
+    pathEl.title = base;
+  }
   if (btn('cache-compact-summary')) btn('cache-compact-summary').textContent = cStr + ' · ' + sStr;
   if (btn('audio-right-cache')) btn('audio-right-cache').textContent = sStr;
   if (btn('bg-right-cache')) btn('bg-right-cache').textContent = cStr;
@@ -2147,92 +2435,44 @@ function deleteFolderRecursive(folderPath) {
 
 function clearTempCache() {
   if (!os || !fs || !path) return;
-  var tmp = os.tmpdir();
+  var base = getKayceeStorageBaseDir();
+  if (!confirm('Hapus semua file cache Kaycee Kit (Cutouts, Stems, Captions, Rigs, Snips)?\n\nCatatan: Footage AE yang masih mengacu ke folder ini akan offline jika dihapus.\nLokasi: ' + base)) {
+    return;
+  }
   var count = 0;
-  var cutoutsDir = path.join(tmp, 'kaycee_cutouts');
-  if (fs.existsSync(cutoutsDir)) {
-    try {
-      fs.readdirSync(cutoutsDir).forEach(function (f) {
-        try { fs.unlinkSync(path.join(cutoutsDir, f)); count++; } catch (e) { }
-      });
-    } catch (e) { }
+  var subDirs = ['cutouts', 'stems', 'captions', 'rigs', 'snips'];
+  for (var i = 0; i < subDirs.length; i++) {
+    var dir = path.join(base, subDirs[i]);
+    if (fs.existsSync(dir)) {
+      try {
+        fs.readdirSync(dir).forEach(function (entry) {
+          var full = path.join(dir, entry);
+          try {
+            if (fs.lstatSync(full).isDirectory()) {
+              if (fs.rmSync) fs.rmSync(full, { recursive: true, force: true });
+              else deleteFolderRecursive(full);
+            } else {
+              fs.unlinkSync(full);
+            }
+            count++;
+          } catch (e) { }
+        });
+      } catch (e) { }
+    }
   }
-  var captionsDir = path.join(tmp, 'kaycee_captions');
-  if (fs.existsSync(captionsDir)) {
-    try {
-      fs.readdirSync(captionsDir).forEach(function (f) {
-        try { fs.unlinkSync(path.join(captionsDir, f)); count++; } catch (e) { }
-      });
-    } catch (e) { }
-  }
-  var rigsDir = path.join(tmp, 'kaycee_rigs');
-  if (fs.existsSync(rigsDir)) {
-    try {
-      if (fs.rmSync) fs.rmSync(rigsDir, { recursive: true, force: true });
-      else deleteFolderRecursive(rigsDir);
-      count++;
-    } catch (e) { }
-  }
-  try {
-    fs.readdirSync(tmp).forEach(function (item) {
-      if (item.indexOf('kaycee_stems_') === 0) {
-        var folder = path.join(tmp, item);
-        try {
-          if (fs.rmSync) fs.rmSync(folder, { recursive: true, force: true });
-          else deleteFolderRecursive(folder);
-          count++;
-        } catch (e) { }
-      }
-    });
-  } catch (e) { }
   updateCacheStats();
-  alert('🧹 Cache temporary AI berhasil dibersihkan! (' + count + ' item dihapus)');
+  alert('Cache Kaycee Kit berhasil dibersihkan (' + count + ' item dihapus).');
 }
 
 function openTempFolder() {
   if (!os || !child_process) return;
-  var tmp = os.tmpdir();
-  if (process.platform === 'win32') child_process.exec('explorer "' + tmp + '"');
-  else if (process.platform === 'darwin') child_process.exec('open "' + tmp + '"');
+  var base = getKayceeStorageBaseDir();
+  if (process.platform === 'win32') child_process.exec('explorer "' + base + '"');
+  else if (process.platform === 'darwin') child_process.exec('open "' + base + '"');
 }
 
-function autoCleanOldCache() {
-  if (!os || !fs || !path) return;
-  var tmp = os.tmpdir();
-  var maxAgeMs = 24 * 60 * 60 * 1000;
-  var now = Date.now();
-  try {
-    fs.readdirSync(tmp).forEach(function (item) {
-      if (item.indexOf('kaycee_stems_') === 0) {
-        var folder = path.join(tmp, item);
-        try {
-          if (now - fs.statSync(folder).mtimeMs > maxAgeMs) {
-            if (fs.rmSync) fs.rmSync(folder, { recursive: true, force: true });
-            else deleteFolderRecursive(folder);
-          }
-        } catch (e) { }
-      }
-    });
-    var cutoutsDir = path.join(tmp, 'kaycee_cutouts');
-    if (fs.existsSync(cutoutsDir)) {
-      fs.readdirSync(cutoutsDir).forEach(function (f) {
-        var cPath = path.join(cutoutsDir, f);
-        try {
-          if (now - fs.statSync(cPath).mtimeMs > maxAgeMs) fs.unlinkSync(cPath);
-        } catch (e) { }
-      });
-    }
-    var captionsDir = path.join(tmp, 'kaycee_captions');
-    if (fs.existsSync(captionsDir)) {
-      fs.readdirSync(captionsDir).forEach(function (f) {
-        var cPath = path.join(captionsDir, f);
-        try {
-          if (now - fs.statSync(cPath).mtimeMs > maxAgeMs) fs.unlinkSync(cPath);
-        } catch (e) { }
-      });
-    }
-  } catch (e) { }
-}
+// Auto-clean 24h disabled intentionally so AE project footage never goes missing unexpectedly.
+function autoCleanOldCache() { }
 
 // ── CEF Compositor Recovery & Clean Video Unload ─────────────
 function nudgeRepaint() {
@@ -2261,6 +2501,7 @@ window.addEventListener('beforeunload', function () {
 // ── Init ─────────────────────────────────────────────────────
 loadSettings();
 initPrecompModal();
+initSnipAndPaste();
 initNavTabs();
 initAiCardMirrors();
 autoCleanOldCache();

@@ -203,6 +203,13 @@
                 <button id="btn-fit" class="pill-btn compact"
                   title="Fill comp horizontally (keep ratio) | Shift: Fill vertically">Fit to Comp</button>
               </div>
+              <div class="comp-duo-row snip-action-row">
+                <button type="button" id="btn-snip-screen" class="pill-btn compact"
+                  title="Buka Snipping Tool lalu otomatis simpan ke cache &amp; import ke timeline AE">Snip</button>
+                <button type="button" id="btn-paste-clip" class="pill-btn compact"
+                  title="Paste gambar dari clipboard (Win+Shift+S / Copy Image) ke timeline AE (Ctrl+V)">Paste</button>
+              </div>
+              <span id="snip-status-hint" class="mini-caption snip-status-hint" role="status" aria-live="polite">Snip or Ctrl+V to AE</span>
             </div>
 
           </div><!-- /.tight-col-left -->
@@ -491,6 +498,10 @@
                   <span id="btn-bg-fill-mask-text">Fill Area</span>
                 </button>
               </div>
+              <button type="button" id="btn-bg-clean-bubble" class="pill-btn compact full clean-bubble-btn"
+                title="Hapus balon kata &amp; teks manhwa/anime lalu gambar ulang otomatis pakai Gemini AI (otomatis deteksi balon, atau ikut coretan Brush/Mask AE)">
+                <span id="btn-bg-clean-bubble-text">Clean Bubble (AI)</span>
+              </button>
               <label class="toggle-switch-row" title="Ganti footage layer terpilih langsung tanpa merusak Anchor, Parent, Track Matte &amp; Keyframe Rig">
                 <span class="toggle-text">Replace layer</span>
                 <span class="switch-wrap">
@@ -1198,6 +1209,14 @@
             <div class="stat-pill-row">
               <span class="stat-k">Rig Layers</span>
               <span id="cache-size-rigs" class="stat-v">0 KB</span>
+            </div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Snips</span>
+              <span id="cache-size-snips" class="stat-v">0 KB</span>
+            </div>
+            <div class="stat-pill-row">
+              <span class="stat-k">Folder</span>
+              <span id="cache-storage-path" class="stat-v">Extension</span>
             </div>
           </div>
 

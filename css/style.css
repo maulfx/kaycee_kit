@@ -2030,6 +2030,55 @@ body.mascot-off .tight-col-right {
   opacity: 1;
 }
 
+/* Snip & Paste quick row inside L4 Layers */
+.snip-action-row {
+  margin-top: 4px;
+}
+
+.snip-action-row .pill-btn {
+  cursor: pointer;
+}
+
+.snip-action-row .pill-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.snip-action-row .pill-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.snip-action-row .pill-btn.snipping-active {
+  background: var(--pill-white-bg);
+  color: var(--accent);
+  border-color: #ffffff;
+}
+
+.snip-status-hint {
+  display: block;
+  margin-top: 3px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clean-bubble-btn {
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+.clean-bubble-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.clean-bubble-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 /* Skip zero-blur backdrop readback passes in CEF software compositing */
 body.no-bg-blur #bg-overlay {
   backdrop-filter: none;

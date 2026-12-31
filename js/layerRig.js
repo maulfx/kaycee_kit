@@ -381,11 +381,20 @@
     if (elBtnOpenFolder) elBtnOpenFolder.disabled = !(lastOutDir && fs && fs.existsSync(lastOutDir));
   }
 
+  function getRigsBaseDir() {
+    if (window.KayceeStorage && typeof window.KayceeStorage.getDir === 'function') {
+      return window.KayceeStorage.getDir('rigs');
+    }
+    var d = path.join(os.tmpdir(), 'kaycee_rigs');
+    try { if (fs && !fs.existsSync(d)) fs.mkdirSync(d, { recursive: true }); } catch (e) { }
+    return d;
+  }
+
   function openActiveRigFolder() {
     if (!child_process || !fs || !os || !path) return;
     var targetDir = (lastOutDir && fs.existsSync(lastOutDir))
       ? lastOutDir
-      : path.join(os.tmpdir(), 'kaycee_rigs');
+      : getRigsBaseDir();
     if (!fs.existsSync(targetDir)) {
       alert('Belum ada folder hasil Rig di disk.');
       return;
@@ -546,7 +555,7 @@
         if (res) {
           if (useVisionApi) {
             try {
-              var qcLog = path.join(os.tmpdir(), 'kaycee_rigs', 'last_gemini_qc.log');
+              var qcLog = path.join(getRigsBaseDir(), 'last_gemini_qc.log');
               fs.writeFileSync(qcLog, JSON.stringify({
                 timestamp: new Date().toISOString(),
                 model: visionCfg.model,
@@ -1385,7 +1394,7 @@
   function writeErrorLog(msg) {
     try {
       if (!fs || !path || !os) return '';
-      var dir = path.join(os.tmpdir(), 'kaycee_rigs');
+      var dir = getRigsBaseDir();
       fs.mkdirSync(dir, { recursive: true });
       var logPath = path.join(dir, 'last_rig_error.log');
       fs.writeFileSync(logPath, '[' + new Date().toISOString() + ']\n' + msg + '\n', 'utf8');
@@ -1438,7 +1447,7 @@
       var jobId = String(Date.now());
       var jobPrefix = 'kaycee_' + jobId;
       var baseName = path.basename(sourceFile, path.extname(sourceFile)).replace(/[^a-zA-Z0-9_-]/g, '_');
-      var outDir = path.join(os.tmpdir(), 'kaycee_rigs', baseName + '_' + jobId);
+      var outDir = path.join(getRigsBaseDir(), baseName + '_' + jobId);
       try { fs.mkdirSync(outDir, { recursive: true }); } catch (e) { }
 
       var uploadName = jobPrefix + path.extname(sourceFile).toLowerCase();
@@ -1708,7 +1717,7 @@
       layers: enabledLayers
     };
 
-    var outDir = path.join(os.tmpdir(), 'kaycee_rigs');
+    var outDir = getRigsBaseDir();
     try { fs.mkdirSync(outDir, { recursive: true }); } catch (e) { }
     var payloadFile = path.join(outDir, 'import_' + Date.now() + '.json');
 

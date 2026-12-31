@@ -22,7 +22,7 @@
   // DOM elements
   var elStatusBox, elStatusText, elStatusPercent, elProgressBar, elBtnRemove, elBtnText;
   var elChkHideOriginal, elChkInvert, elChkFillReplace;
-  var elBtnBrushMode, elBtnFillMask, elBtnFillMaskText, elMaskBadge, elMaskHint;
+  var elBtnBrushMode, elBtnFillMask, elBtnFillMaskText, elBtnCleanBubble, elBtnCleanBubbleText, elMaskBadge, elMaskHint;
 
   function loadBgPrefs() {
     try {
@@ -77,11 +77,13 @@
     elChkHideOriginal  = document.getElementById('chk-bg-hide-original');
     elChkInvert        = document.getElementById('chk-bg-invert');
     elChkFillReplace   = document.getElementById('chk-bg-fill-replace');
-    elBtnBrushMode     = document.getElementById('btn-bg-brush-mode');
-    elBtnFillMask      = document.getElementById('btn-bg-fill-mask');
-    elBtnFillMaskText  = document.getElementById('btn-bg-fill-mask-text');
-    elMaskBadge        = document.getElementById('bg-mask-badge');
-    elMaskHint         = document.getElementById('bg-mask-hint');
+    elBtnBrushMode       = document.getElementById('btn-bg-brush-mode');
+    elBtnFillMask        = document.getElementById('btn-bg-fill-mask');
+    elBtnFillMaskText    = document.getElementById('btn-bg-fill-mask-text');
+    elBtnCleanBubble     = document.getElementById('btn-bg-clean-bubble');
+    elBtnCleanBubbleText = document.getElementById('btn-bg-clean-bubble-text');
+    elMaskBadge          = document.getElementById('bg-mask-badge');
+    elMaskHint           = document.getElementById('bg-mask-hint');
 
     var saved = loadBgPrefs();
 
@@ -144,6 +146,11 @@
     if (elBtnFillMask) {
       elBtnFillMask.addEventListener('click', function () {
         startMaskAreaFill();
+      });
+    }
+    if (elBtnCleanBubble) {
+      elBtnCleanBubble.addEventListener('click', function () {
+        startCleanSpeechBubble();
       });
     }
   }
@@ -340,6 +347,7 @@
       }
       if (elBtnBrushMode) elBtnBrushMode.disabled = true;
       if (elBtnFillMask) elBtnFillMask.disabled = true;
+      if (elBtnCleanBubble) elBtnCleanBubble.disabled = true;
 
       var baseQualityLabel = (selectedModel === 'isnet') ? 'Fast Quality' : 'Studio Quality';
       var qualityLabel = invertBg ? ('BG Cutout · ' + baseQualityLabel) : baseQualityLabel;
@@ -347,7 +355,9 @@
       currentProgressVal = 0;
       updateProgress(10, 'Initializing...');
 
-      var outDir = path.join(os.tmpdir(), 'kaycee_cutouts');
+      var outDir = (window.KayceeStorage && window.KayceeStorage.getDir)
+        ? window.KayceeStorage.getDir('cutouts')
+        : path.join(os.tmpdir(), 'kaycee_cutouts');
       try {
         if (!fs.existsSync(outDir)) {
           fs.mkdirSync(outDir, { recursive: true });
@@ -522,12 +532,15 @@
         if (elBtnRemove) elBtnRemove.disabled = true;
         if (elBtnBrushMode) elBtnBrushMode.disabled = true;
         if (elBtnFillMask) elBtnFillMask.disabled = true;
+        if (elBtnCleanBubble) elBtnCleanBubble.disabled = true;
         if (elBtnFillMaskText) elBtnFillMaskText.textContent = 'Filling...';
 
         currentProgressVal = 0;
         updateProgress(10, 'Reading AE Brush / Mask strokes...');
 
-        var outDir = path.join(os.tmpdir(), 'kaycee_cutouts');
+        var outDir = (window.KayceeStorage && window.KayceeStorage.getDir)
+          ? window.KayceeStorage.getDir('cutouts')
+          : path.join(os.tmpdir(), 'kaycee_cutouts');
         try { if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true }); } catch (e) {}
 
         var stamp = Date.now();
@@ -609,6 +622,139 @@
     });
   }
 
+  function startCleanSpeechBubble() {
+    if (isProcessing) return;
+    if (!child_process || !fs || !path || !os) {
+      alert('Node.js is not active in this CEP panel. Ensure --enable-nodejs is set in manifest.xml.');
+      return;
+    }
+
+    var visionCfg = (window.KayceeVisionAPI && typeof window.KayceeVisionAPI.getConfig === 'function')
+      ? window.KayceeVisionAPI.getConfig()
+      : { apiKey: '' };
+    var apiKey = (visionCfg && visionCfg.apiKey) ? String(visionCfg.apiKey).trim() : '';
+
+    reloadMainJSX(function () {
+      window.runJSX('kaycee_getSelectedImageMasks()', function (rawResult) {
+        var res = null;
+        try { res = JSON.parse(rawResult); } catch (e) {}
+        if (!res || !res.ok) {
+          alert(res && res.error ? res.error : 'Pilih dulu layer gambar panel/manhwa di timeline After Effects.');
+          return;
+        }
+
+        var sourceFile = res.filePath;
+        if (!sourceFile || !fs.existsSync(sourceFile)) {
+          alert('File gambar tidak ditemukan di disk: ' + (sourceFile || 'Unknown'));
+          return;
+        }
+
+        var pyScript = getScriptPath('clean_bubble.py');
+        if (!fs.existsSync(pyScript)) {
+          alert('Script bin/clean_bubble.py belum disalin ke folder ekstensi Kaycee-Kit.');
+          return;
+        }
+
+        isProcessing = true;
+        if (elBtnRemove) elBtnRemove.disabled = true;
+        if (elBtnBrushMode) elBtnBrushMode.disabled = true;
+        if (elBtnFillMask) elBtnFillMask.disabled = true;
+        if (elBtnCleanBubble) elBtnCleanBubble.disabled = true;
+        if (elBtnCleanBubbleText) elBtnCleanBubbleText.textContent = 'Cleaning...';
+
+        currentProgressVal = 0;
+        var hasManualMasks = Array.isArray(res.masks) && res.masks.length > 0;
+        updateProgress(10, hasManualMasks ? 'Cleaning marked bubble (Gemini AI)...' : 'Auto-detecting & cleaning bubbles (Gemini AI)...');
+
+        var outDir = (window.KayceeStorage && window.KayceeStorage.getDir)
+          ? window.KayceeStorage.getDir('cutouts')
+          : path.join(os.tmpdir(), 'kaycee_cutouts');
+        try { if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true }); } catch (e) {}
+
+        var stamp = Date.now();
+        var baseName = path.basename(sourceFile, path.extname(sourceFile)).replace(/[^a-zA-Z0-9_-]/g, '_');
+        var outputFile = path.join(outDir, baseName + '_clean_' + stamp + '.png');
+        var maskJsonFile = '';
+
+        var cmdArgs = [
+          pyScript,
+          '-i', sourceFile,
+          '-o', outputFile,
+          '--api-key', apiKey
+        ];
+
+        if (hasManualMasks) {
+          maskJsonFile = path.join(outDir, baseName + '_bmask_' + stamp + '.json');
+          try {
+            fs.writeFileSync(maskJsonFile, JSON.stringify({ masks: res.masks }), 'utf8');
+            cmdArgs.push('-m', maskJsonFile);
+          } catch (we) {}
+        }
+
+        var pyExe = getPythonExecutable();
+        var proc = child_process.spawn(pyExe, cmdArgs, {
+          windowsHide: true,
+          env: getCustomEnv()
+        });
+
+        var stdoutAcc = '';
+        var logAcc = '';
+        proc.stdout.on('data', function (data) {
+          var str = data.toString();
+          stdoutAcc += str;
+          logAcc += str;
+          var lines = str.split(/\r?\n/);
+          for (var i = 0; i < lines.length; i++) {
+            var match = lines[i].trim().match(/\[PROGRESS:(\d+)\]\s*(.*)/i);
+            if (match) {
+              updateProgress(parseInt(match[1], 10), match[2] || 'Cleaning bubble...');
+            }
+          }
+        });
+        proc.stderr.on('data', function (data) { logAcc += data.toString(); });
+        proc.on('error', function (err) {
+          handleFailure('Clean Bubble launch error: ' + err.message);
+        });
+        proc.on('close', function (code) {
+          if (maskJsonFile) {
+            try { fs.unlinkSync(maskJsonFile); } catch (e) {}
+          }
+          var parsed = null;
+          try {
+            var outLines = stdoutAcc.trim().split(/\r?\n/);
+            for (var li = outLines.length - 1; li >= 0; li--) {
+              var ln = outLines[li].trim();
+              if (ln.charAt(0) === '{') {
+                parsed = JSON.parse(ln);
+                break;
+              }
+            }
+          } catch (pe) {}
+
+          if (code === 0 && fs.existsSync(outputFile)) {
+            var usedLocal = parsed && parsed.engine === 'local_fallback';
+            var tagLabel = usedLocal ? 'Clean Bubble (Local)' : 'Clean Bubble (Gemini AI)';
+            if (usedLocal && parsed && parsed.status) {
+              console.warn('[Kaycee CleanBubble] Gemini fallback reason:', parsed.status);
+            }
+            var doReplace = elChkFillReplace ? !!elChkFillReplace.checked : false;
+            if (doReplace) {
+              handleReplaceSuccess(outputFile, res);
+            } else {
+              handleSuccess(outputFile, res, tagLabel);
+            }
+            if (usedLocal && elStatusText) {
+              elStatusText.textContent = 'Cleaned (Local fallback, cek log Gemini)';
+            }
+          } else {
+            var errDetail = (parsed && parsed.error) ? parsed.error : logAcc;
+            handleFailure('Clean Bubble failed (Exit code ' + code + '):\n' + errDetail);
+          }
+        });
+      });
+    });
+  }
+
   function resetProcessingState() {
     isProcessing = false;
     if (elBtnRemove) {
@@ -620,6 +766,10 @@
     if (elBtnFillMask) {
       elBtnFillMask.disabled = false;
       if (elBtnFillMaskText) elBtnFillMaskText.textContent = 'Fill Area';
+    }
+    if (elBtnCleanBubble) {
+      elBtnCleanBubble.disabled = false;
+      if (elBtnCleanBubbleText) elBtnCleanBubbleText.textContent = 'Clean Bubble (AI)';
     }
   }
 

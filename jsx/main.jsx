@@ -2550,3 +2550,88 @@ function kaycee_importRigLayers(payloadFilePath) {
         return _err("Layer Rig import failed: " + e.toString());
     }
 }
+
+// ── Import Snip / Clipboard Image directly to Active Comp Timeline ────
+function kaycee_importSnipImage(imagePath, layerLabel) {
+    try {
+        var comp = kaycee_getComp();
+        if (!comp) return _err("Buka atau pilih Composition di After Effects terlebih dahulu.");
+
+        var imgFile = new File(imagePath);
+        if (!imgFile.exists) return _err("File snip tidak ditemukan di disk: " + imagePath);
+
+        app.beginUndoGroup("Kaycee Snip / Paste Image");
+
+        var importOpts = new ImportOptions(imgFile);
+        var footage = app.project.importFile(importOpts);
+        if (!footage) {
+            app.endUndoGroup();
+            return _err("After Effects gagal meng-import file snip.");
+        }
+
+        // Preserve straight alpha cleanly on PNG captures
+        try {
+            if (footage.mainSource && footage.mainSource.hasAlpha) {
+                footage.mainSource.alphaMode = AlphaMode.STRAIGHT;
+            }
+        } catch (amErr) {}
+
+        // Organize into a neat "Kaycee Snips" folder in Project Panel
+        var snipFolder = null;
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var it = app.project.item(i);
+            if (it instanceof FolderItem && it.name === "Kaycee Snips") {
+                snipFolder = it;
+                break;
+            }
+        }
+        if (!snipFolder) {
+            snipFolder = app.project.items.addFolder("Kaycee Snips");
+        }
+        try { footage.parentFolder = snipFolder; } catch (pfErr) {}
+
+        var topSelected = (comp.selectedLayers && comp.selectedLayers.length > 0) ? comp.selectedLayers[0] : null;
+        var newLayer = comp.layers.add(footage);
+        if (layerLabel && String(layerLabel).length > 0) {
+            newLayer.name = String(layerLabel);
+        }
+
+        // Place starting at current playhead time so it lands right where the user is editing
+        newLayer.startTime = comp.time;
+        newLayer.inPoint = comp.time;
+
+        if (topSelected && topSelected !== newLayer) {
+            try { newLayer.moveBefore(topSelected); } catch (mvErr) {}
+        }
+
+        // Scale down neatly ONLY if snip is larger than the comp; keep 100% if smaller
+        try {
+            var sw = footage.width || 0;
+            var sh = footage.height || 0;
+            if (sw > 0 && sh > 0 && (sw > comp.width || sh > comp.height)) {
+                var fitScale = Math.min(comp.width / sw, comp.height / sh) * 100;
+                newLayer.transform.scale.setValue([fitScale, fitScale]);
+            }
+            newLayer.transform.position.setValue([comp.width / 2, comp.height / 2]);
+        } catch (trErr) {}
+
+        // Select the newly pasted layer cleanly
+        try {
+            for (var li = 1; li <= comp.numLayers; li++) {
+                comp.layer(li).selected = false;
+            }
+            newLayer.selected = true;
+        } catch (selErr) {}
+
+        app.endUndoGroup();
+        return JSON.stringify({
+            ok: true,
+            name: newLayer.name,
+            width: footage.width || 0,
+            height: footage.height || 0
+        });
+    } catch (e) {
+        try { app.endUndoGroup(); } catch (ex) {}
+        return _err("Import Snip failed: " + e.toString());
+    }
+}

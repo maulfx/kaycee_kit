@@ -479,7 +479,10 @@
         currentProgressVal = 0;
         updateProgress(10, 'Initializing...');
 
-        var outDir = path.join(os.tmpdir(), 'kaycee_stems_' + Date.now());
+        var stemsRoot = (window.KayceeStorage && window.KayceeStorage.getDir)
+          ? window.KayceeStorage.getDir('stems')
+          : os.tmpdir();
+        var outDir = path.join(stemsRoot, 'kaycee_stems_' + Date.now());
         try {
           if (!fs.existsSync(outDir)) {
             fs.mkdirSync(outDir, { recursive: true });
